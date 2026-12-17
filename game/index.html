@@ -8,7 +8,7 @@
 <style>
 :root{--bg:#10251f;--panel:#19382e;--green:#78e08f;--cream:#f4f1d0;--muted:#b6d1c0}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#234d3c,#0b1714 70%);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;color:var(--cream);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
-.wrap{width:min(100%,980px)}header{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}h1{font-size:clamp(20px,4vw,32px);margin:0;color:#b7ffc5;letter-spacing:.04em}.sub{color:var(--muted);font-size:13px;margin-top:4px}.hud{display:flex;gap:8px;flex-wrap:wrap}.stat{background:#19382e;border:1px solid #386650;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px}.gamebox{background:#0b1714;border:2px solid #386650;border-radius:16px;overflow:hidden;box-shadow:0 18px 50px #0008;position:relative;}canvas{
+.wrap{width:min(100%,980px)}header{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}h1{font-size:clamp(20px,4vw,32px);margin:0;color:#b7ffc5;letter-spacing:.04em}.sub{color:var(--muted);font-size:13px;margin-top:4px}.hud{display:flex;gap:8px;flex-wrap:wrap}a.home{background:#78e08f;color:#10251f;text-decoration:none;border-color:#78e08f}a.home:hover,a.home:focus-visible{background:#b7ffc5}.stat{background:#19382e;border:1px solid #386650;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px}.gamebox{background:#0b1714;border:2px solid #386650;border-radius:16px;overflow:hidden;box-shadow:0 18px 50px #0008;position:relative;}canvas{
     display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none;
     transform: perspective(1000px) rotateX(10deg);
     transform-origin: center bottom;
@@ -18,7 +18,7 @@
 </style>
 </head>
 <body><main class="wrap">
-<header><div><h1>♻ 循環地城：綠色生存者</h1><div class="sub">綠芽 LÜ YA 的森林冒險 · 探索地城、回收資源、淨化污染</div></div><div class="hud"><div class="stat">♥ <span id="hp">3</span></div><div class="stat">♻ 杯子 <span id="cups">0</span>/8</div><div class="stat">✦ 環保能量 <span id="score">0</span></div><div class="stat">層數 <span id="floor">1</span></div></div></header>
+<header><div><h1>♻ 循環地城：綠色生存者</h1><div class="sub">綠芽 LÜ YA 的森林冒險 · 探索地城、回收資源、淨化污染</div></div><div class="hud"><a class="stat home" href="../">← 回到首頁</a><div class="stat">♥ <span id="hp">3</span></div><div class="stat">♻ 杯子 <span id="cups">0</span>/8</div><div class="stat">✦ 環保能量 <span id="score">0</span></div><div class="stat">層數 <span id="floor">1</span></div></div></header>
 <div class="gamebox"><canvas id="game" width="800" height="520" aria-label="2D 遊戲畫面"></canvas>
 </div>
 <div class="below"><section class="panel"><h2>🎮 操作方式</h2><div class="keys"><span class="key">W A S D</span><span class="key">方向鍵</span><span class="key">移動</span><span class="key">空白鍵：脈衝清潔</span></div><p>收集循環杯 ♻，避開隨機巡邏怪（橘）與追擊怪（紅） ☣。<br>橘怪：你走1步牠走1步。紅怪：你走2步牠走1步。</p><div class="touch"><span class="empty"></span><button data-move="up">▲</button><span class="empty"></span><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div><div class="actions"><button id="start">開始／重新開始</button><button id="pulse" class="secondary">脈衝清潔（空白鍵）</button><button id="musicBtn" class="secondary" style="background:#204030;">🎵 音樂: 關</button></div></section>
