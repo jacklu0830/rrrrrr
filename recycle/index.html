@@ -1,0 +1,286 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>循環杯回收掃描器</title>
+<meta name="claude:search" content="手機相機回收掃描器：對準杯子、瓶罐或包裝，視覺 AI 判斷材質與回收分類、列出處理步驟，並換算成遊戲「循環地城：綠色生存者」裡的循環杯與污染怪。含進度條與回到遊戲連結。也可稱為垃圾分類相機、回收辨識小幫手。">
+<style>
+:root{--bg:#eef5ee;--panel:#ffffff;--line:#c4d6c8;--text:#10251f;--muted:#44604f;--accent:#1d7a3e;--blue:#1f6fd1;--red:#c43a2f;--orange:#c46a0a;--stage:#07110d;--on-accent:#ffffff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0c1a15;--panel:#10251f;--line:#2b4a3d;--text:#f4f1d0;--muted:#a9c4b3;--accent:#78e08f;--blue:#6fb6ff;--red:#ff7b6e;--orange:#ffb04a;--on-accent:#06150d}}
+:root[data-theme="dark"]{--bg:#0c1a15;--panel:#10251f;--line:#2b4a3d;--text:#f4f1d0;--muted:#a9c4b3;--accent:#78e08f;--blue:#6fb6ff;--red:#ff7b6e;--orange:#ffb04a;--on-accent:#06150d}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{margin:0;font-size:16px;line-height:1.2}
+header small{display:block;color:var(--muted);font-size:11px;letter-spacing:.04em}
+#bag{font-size:12px;font-weight:800;border:1px solid var(--accent);border-radius:999px;padding:5px 11px;color:var(--accent);white-space:nowrap}
+#stage{position:relative;flex:1;min-height:0;background:var(--stage);overflow:hidden}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--stage)}
+#frame{position:absolute;display:none}
+#frame img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#ov{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;inset:0;pointer-events:none}
+#grid{position:absolute;inset:0;background-image:linear-gradient(rgba(120,224,143,.13) 1px,transparent 1px),linear-gradient(90deg,rgba(120,224,143,.13) 1px,transparent 1px);background-size:12.5% 8.33%}
+#target{position:absolute;left:50%;top:46%;width:62%;aspect-ratio:1;max-height:62%;transform:translate(-50%,-50%)}
+#target i{position:absolute;width:26px;height:26px;border:3px solid #78e08f}
+#target i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+#target i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+#target i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+#target i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+#hint{position:absolute;left:0;right:0;bottom:14px;text-align:center;font-size:13px;font-weight:700;color:#f4f1d0;text-shadow:0 1px 4px #000}
+#intro,#loading,#msg{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(7,17,13,.85);color:#f4f1d0}
+#intro{display:flex}
+#intro h2{margin:0;font-size:22px}
+#intro p,#msg p{margin:0;max-width:340px;line-height:1.6;color:#c6dccd;font-size:14px}
+.spin{width:44px;height:44px;border:4px solid #2b4a3d;border-top-color:#78e08f;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+#bar{display:flex;gap:10px;align-items:center;padding:12px 14px;background:var(--panel);border-top:1px solid var(--line)}
+button,.btn,a.btn{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:12px 14px;font-weight:700;font-size:14px;text-align:center;text-decoration:none;display:inline-block}
+button.main{flex:1;background:var(--accent);color:var(--on-accent);border-color:transparent;font-size:16px;padding:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+#note{padding:0 14px 10px;background:var(--panel);font-size:11px;line-height:1.5;color:var(--muted)}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:62%;overflow:auto;background:var(--panel);color:var(--text);border-top:2px solid var(--accent);border-radius:20px 20px 0 0;transform:translateY(105%);transition:transform .35s ease;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));z-index:5}
+#sheet.open{transform:none}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+#sheet h2{margin:0 0 6px;font-size:22px}
+.chip{display:inline-block;padding:5px 12px;border-radius:999px;font-size:13px;font-weight:800;border:1.5px solid currentColor}
+.ok{color:var(--accent)}.bad{color:var(--red)}.mid{color:var(--orange)}
+.row{display:flex;gap:10px;margin:12px 0}
+.cell{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.cell b{display:block;font-size:11px;letter-spacing:.06em;color:var(--muted);margin-bottom:4px}
+.cell span{font-size:17px;font-weight:800}
+.lab{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin-top:12px}
+#sheet ol{margin:6px 0;padding-left:22px;line-height:1.75;font-size:14px}
+.quest{display:flex;gap:12px;align-items:center;border:1.5px solid var(--accent);border-radius:14px;padding:12px;margin:12px 0;background:var(--bg)}
+.dot{width:34px;height:34px;border-radius:50%;flex:none}
+.say{border-left:4px solid var(--accent);padding:6px 12px;font-size:14px;line-height:1.7;margin:10px 0}
+.bar{height:10px;border-radius:6px;background:var(--line);overflow:hidden;margin:6px 0}
+.bar>i{display:block;height:100%;background:var(--accent)}
+.src{font-size:11px;color:var(--muted);margin-top:10px}
+.warn{font-size:12px;line-height:1.6;border:1px solid var(--line);border-radius:10px;padding:8px 10px;margin-top:12px}
+.links{display:flex;gap:10px;margin-top:12px}
+.links .btn{flex:1}
+</style>
+</head>
+<body>
+<header>
+<div><h1>循環杯回收掃描器</h1><small>循環地城：綠色生存者 · 現實任務</small></div>
+<div id="bag">循環杯 ×0</div>
+</header>
+<section id="stage">
+<video id="cam" playsinline autoplay muted></video>
+<div id="frame"><img id="fimg" alt="凍結的物品影像"><svg id="ov"></svg></div>
+<div id="hud"><div id="grid"></div><div id="target"><i></i><i></i><i></i><i></i></div><div id="hint">把物品放進方框，按「掃描物品」</div></div>
+<div id="intro"><h2>現實版回收任務</h2><p>拍下手邊的杯子、瓶罐或包裝，AI 會判斷怎麼回收，並換算成遊戲裡的循環杯與污染怪。</p><button class="main" id="start" style="flex:none;padding:14px 28px">開啟相機</button><button id="pick0">改用拍照／選擇照片</button></div>
+<div id="loading"><div class="spin"></div><div style="font-weight:800">Scanning Item...</div><p style="margin:0;color:#c6dccd;font-size:13px">綠芽正在鑑定這件物品</p></div>
+<div id="msg"><p id="msgtext"></p><button id="msgok">知道了</button></div>
+</section>
+<div id="bar">
+<button id="retake" disabled>Retake</button>
+<button class="main" id="analyze" disabled>掃描物品</button>
+<label class="btn" for="file">照片</label>
+<input id="file" type="file" accept="image/*" capture="environment" hidden>
+</div>
+<div id="note">回收分類僅供參考，實際請依各地環保局最新規定與回收標示處理。</div>
+<aside id="sheet" aria-live="polite"><div class="grab"></div><div id="res"></div></aside>
+<canvas id="cv" hidden></canvas>
+<script>
+// 要接自己的後端（金鑰放後端）時填入網址；前端只送 Base64 影像。
+const API_ENDPOINT = "";
+const GAME_URL = "../game/";
+const $ = (id) => document.getElementById(id);
+const cam = $("cam"), cv = $("cv");
+let stream = null, frozen = null, sampleFn = null;
+let bag = {cups:0, scans:0};
+try{ const r = JSON.parse(localStorage.getItem("gs_bag") || "null"); if(r && isFinite(r.cups) && isFinite(r.scans)) bag = {cups:r.cups|0, scans:r.scans|0}; }catch(e){}
+function saveBag(){ try{ localStorage.setItem("gs_bag", JSON.stringify(bag)); }catch(e){} }
+function showBag(){ $("bag").textContent = "循環杯 ×" + bag.cups; }
+showBag();
+
+const PROMPT = `你是遊戲「循環地城：綠色生存者」的森林精靈嚮導綠芽，同時是熟悉台灣資源回收規定的環保專家。
+請辨識圖片中最主要的一件物品，判斷它的材質與回收方式，並「只」回傳一個 JSON 物件，不要任何其他文字或 Markdown 標記：
+{
+ "itemName": "物品名稱，例如 手搖飲塑膠杯",
+ "material": "主要材質，例如 PET 塑膠、紙、鋁、玻璃、複合材質",
+ "binType": "只能是：紙類｜鐵鋁罐｜塑膠容器｜玻璃｜廚餘｜一般垃圾｜有害廢棄物｜需特殊回收｜無法辨識",
+ "recyclable": true 或 false,
+ "steps": ["1 到 4 個處理步驟，例如 倒掉剩餘飲料、沖洗、分離杯蓋與吸管"],
+ "pollutionLevel": 1 到 3 的整數（1 對環境負擔低、容易處理；3 負擔高或難處理）,
+ "tip": "用綠芽的口吻，一句不超過 40 字的鼓勵或小知識",
+ "box": {"x":0到1,"y":0到1,"w":0到1,"h":0到1}
+}
+box 是物品在圖片中的外框，數值為相對圖片左上角的比例。若看不出明確物品，binType 回傳「無法辨識」，recyclable 為 false，steps 為空陣列。文字使用繁體中文。`;
+
+function show(el, on, flex){ el.style.display = on ? (flex || "flex") : "none"; }
+function toast(t){ $("msgtext").textContent = t; show($("msg"), true); }
+$("msgok").onclick = () => show($("msg"), false);
+
+async function startCamera(){
+  try{
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920}},audio:false});
+    cam.srcObject = stream;
+    await cam.play().catch(()=>{});
+    show($("intro"), false);
+    $("analyze").disabled = false;
+  }catch(e){
+    show($("intro"), true);
+    toast("無法開啟相機（" + (e && e.name ? e.name : "錯誤") + "）。請允許相機權限，或改用「拍照／選擇照片」。");
+  }
+}
+$("start").onclick = startCamera;
+$("pick0").onclick = () => $("file").click();
+
+function drawTo(source, w, h){
+  const s = Math.min(1, 1280 / Math.max(w, h));
+  cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+  cv.getContext("2d").drawImage(source, 0, 0, cv.width, cv.height);
+}
+function fitFrame(){
+  if(!frozen) return;
+  const st = $("stage"), f = $("frame"), sh = $("sheet"), r = st.getBoundingClientRect();
+  const bottom = sh.classList.contains("open") ? Math.min(r.bottom, window.innerHeight - sh.offsetHeight) : r.bottom;
+  const availH = Math.max(120, bottom - r.top);
+  const k = Math.min(st.clientWidth / frozen.w, availH / frozen.h);
+  const w = frozen.w * k, h = frozen.h * k;
+  f.style.width = w + "px"; f.style.height = h + "px";
+  f.style.left = (st.clientWidth - w) / 2 + "px"; f.style.top = (availH - h) / 2 + "px";
+}
+window.addEventListener("resize", fitFrame);
+
+function freeze(){
+  return new Promise((resolve) => {
+    cv.toBlob((blob) => {
+      const url = cv.toDataURL("image/jpeg", 0.85);
+      frozen = {w:cv.width, h:cv.height, blob, b64:url.split(",")[1]};
+      $("fimg").src = url;
+      $("ov").replaceChildren();
+      show($("frame"), true, "block"); show($("hud"), false);
+      fitFrame(); $("retake").disabled = false; resolve();
+    }, "image/jpeg", 0.85);
+  });
+}
+async function onAnalyze(){
+  if(!frozen){
+    if(!cam.videoWidth){ toast("相機尚未就緒。"); return; }
+    cam.pause(); drawTo(cam, cam.videoWidth, cam.videoHeight); await freeze();
+  }
+  run();
+}
+$("analyze").onclick = onAnalyze;
+$("file").onchange = async (e) => {
+  const f = e.target.files && e.target.files[0]; e.target.value = "";
+  if(!f) return;
+  try{
+    const bmp = await createImageBitmap(f);
+    drawTo(bmp, bmp.width, bmp.height);
+    show($("intro"), false); cam.pause(); await freeze();
+    $("analyze").disabled = false; run();
+  }catch(err){ toast("無法讀取這張照片，請換一張再試。"); }
+};
+$("retake").onclick = () => {
+  frozen = null; closeSheet(); show($("frame"), false); $("ov").replaceChildren(); show($("hud"), true, "block");
+  $("retake").disabled = true;
+  if(stream){ cam.play().catch(()=>{}); } else { show($("intro"), true); $("analyze").disabled = true; }
+};
+
+const BINS = ["紙類","鐵鋁罐","塑膠容器","玻璃","廚餘","一般垃圾","有害廢棄物","需特殊回收","無法辨識"];
+const MOCK = {itemName:"手搖飲塑膠杯（示範資料）", material:"PET 塑膠", binType:"塑膠容器", recyclable:true,
+  steps:["倒掉剩餘飲料與冰塊","簡單沖洗杯內","分開杯蓋與吸管，吸管丟一般垃圾","瀝乾後投入塑膠類回收"],
+  pollutionLevel:2, tip:"洗乾淨再回收，才能讓杯子重新流通！", box:{x:.3,y:.25,w:.4,h:.5}};
+function norm(r){
+  const b = r.box || {}; const n = (v, d) => { v = Number(v); return isFinite(v) ? Math.max(0, Math.min(1, v)) : d; };
+  const lvl = Math.max(1, Math.min(3, Math.round(Number(r.pollutionLevel) || 2)));
+  const bin = BINS.includes(r.binType) ? r.binType : "無法辨識";
+  return {itemName:String(r.itemName || "未知物品"), material:String(r.material || "—"), binType:bin,
+    recyclable:r.recyclable === true && bin !== "無法辨識", steps:(Array.isArray(r.steps) ? r.steps : []).map(String).slice(0, 4),
+    pollutionLevel:lvl, tip:String(r.tip || ""), box:{x:n(b.x,.25), y:n(b.y,.25), w:n(b.w,.5), h:n(b.h,.5)}};
+}
+async function identify(){
+  if(API_ENDPOINT){
+    const r = await fetch(API_ENDPOINT, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({image:frozen.b64, prompt:PROMPT})});
+    if(!r.ok) throw {code:"http_" + r.status};
+    return {data:norm(await r.json()), src:"自訂後端 Vision API"};
+  }
+  if(sampleFn){
+    const lim = await sampleFn.limits().catch(() => ({}));
+    if(lim && lim.images){
+      const data = await sampleFn.json(PROMPT, {images:[frozen.blob], modelTier:"default", cache:false});
+      return {data:norm(data), src:"Claude Vision AI"};
+    }
+  }
+  await new Promise(r => setTimeout(r, 1200));
+  return {data:norm(MOCK), src:"示範資料（尚未連接 Vision API）", mock:true};
+}
+async function run(){
+  show($("loading"), true); $("analyze").disabled = true;
+  let out;
+  try{ out = await identify(); }
+  catch(e){ out = {data:norm(MOCK), src:"示範資料（AI 分析失敗：" + ((e && e.code) || "錯誤") + "）", mock:true}; }
+  show($("loading"), false); $("analyze").disabled = false;
+  render(out);
+}
+function el(tag, cls, text){ const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
+
+function reward(d){
+  const cups = d.recyclable ? Math.max(1, 4 - d.pollutionLevel) : 0;
+  const mon = d.binType === "無法辨識" ? null : (d.pollutionLevel >= 3 ? "red" : (d.pollutionLevel === 2 && !d.recyclable ? "orange" : null));
+  return {cups, mon};
+}
+function render(out, again){
+  const d = out.data, rw = reward(d), res = $("res"); res.replaceChildren();
+  res.append(el("h2", "", d.itemName));
+  const chip = el("span", "chip " + (d.binType === "無法辨識" ? "mid" : (d.recyclable ? "ok" : "bad")), d.binType);
+  res.append(chip);
+  const row = el("div", "row");
+  const c1 = el("div", "cell"); c1.append(el("b", "", "材質 MATERIAL"), el("span", "", d.material));
+  const c2 = el("div", "cell"); c2.append(el("b", "", "回收判定"), el("span", d.recyclable ? "ok" : "bad", d.binType === "無法辨識" ? "無法判定" : (d.recyclable ? "可回收" : "不可回收")));
+  row.append(c1, c2); res.append(row);
+  if(d.steps.length){ res.append(el("div", "lab", "處理步驟"));
+    const ol = el("ol"); d.steps.forEach(s => ol.append(el("li", "", s))); res.append(ol); }
+  const q = el("div", "quest"); const dot = el("div", "dot");
+  dot.style.background = rw.cups ? "#a8ffc0" : (rw.mon === "red" ? "#e74c3c" : (rw.mon === "orange" ? "#f39c12" : "#9aa8a0"));
+  const qt = el("div");
+  let line1, line2;
+  if(rw.cups){ line1 = "獲得 " + rw.cups + " 個循環杯"; line2 = "回收得越乾淨，遊戲裡的循環杯越多。"; }
+  else if(rw.mon){ line1 = (rw.mon === "red" ? "紅怪出現（追擊型）" : "橘怪出現（巡邏型）"); line2 = "這件物品污染負擔高，沒有循環杯。"; }
+  else { line1 = "沒有獎勵"; line2 = "再試試其他物品吧。"; }
+  qt.append(el("div", "", line1), el("div", "", line2));
+  qt.firstChild.style.fontWeight = "800"; qt.lastChild.style.cssText = "font-size:13px;color:var(--muted)";
+  q.append(dot, qt); res.append(q);
+  if(d.tip) res.append(el("div", "say", "綠芽：" + d.tip));
+  if(!again){ bag.cups += rw.cups; bag.scans += 1; saveBag(); showBag(); }
+  const floor = Math.floor(bag.cups / 8) + 1, into = bag.cups % 8;
+  res.append(el("div", "lab", "冒險進度：第 " + floor + " 層（每 8 個循環杯 = 1 層）"));
+  const pb = el("div", "bar"); const fill = el("i"); fill.style.width = (into / 8 * 100) + "%"; pb.append(fill); res.append(pb);
+  res.append(el("div", "", "本層 " + into + " / 8 · 累計掃描 " + bag.scans + " 次"));
+  res.lastChild.style.fontSize = "13px";
+  res.append(el("div", "src", "分析來源：" + out.src + (out.mock ? "（示範資料也會計入進度）" : "")));
+  res.append(el("div", "warn", "回收分類僅供參考，請依各地環保局最新規定與物品上的回收標示處理。"));
+  const links = el("div", "links");
+  const a = el("a", "btn", "回到遊戲"); a.href = GAME_URL; 
+  const rs = el("button", "", "清除進度"); rs.onclick = () => { bag = {cups:0, scans:0}; saveBag(); showBag(); render(out, true); };
+  links.append(a, rs); res.append(links);
+  drawBox(d);
+  $("sheet").classList.add("open"); fitFrame(); $("sheet").scrollTop = 0;
+}
+function closeSheet(){ $("sheet").classList.remove("open"); fitFrame(); }
+function svgEl(tag, at){ const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for(const k in at) n.setAttribute(k, at[k]); return n; }
+function drawBox(d){
+  const s = $("ov"), W = frozen.w, H = frozen.h, u = Math.max(W, H) / 100;
+  s.replaceChildren(); s.setAttribute("viewBox", "0 0 " + W + " " + H);
+  const col = d.binType === "無法辨識" ? "#ffb04a" : (d.recyclable ? "#78e08f" : "#ff7b6e");
+  const x = d.box.x * W, y = d.box.y * H, w = Math.min(d.box.w, 1 - d.box.x) * W, h = Math.min(d.box.h, 1 - d.box.y) * H, L = Math.min(w, h) * 0.22;
+  s.append(svgEl("rect", {x, y, width:w, height:h, fill:col, "fill-opacity":.12}));
+  s.append(svgEl("path", {d:"M"+x+","+(y+L)+"V"+y+"H"+(x+L)+" M"+(x+w-L)+","+y+"H"+(x+w)+"V"+(y+L)+" M"+(x+w)+","+(y+h-L)+"V"+(y+h)+"H"+(x+w-L)+" M"+(x+L)+","+(y+h)+"H"+x+"V"+(y+h-L), fill:"none", stroke:col, "stroke-width":.9*u}));
+  const t = svgEl("text", {x:x, y:Math.max(3.4*u, y - 1.2*u), fill:col, "font-size":3*u, "font-weight":"800", stroke:"#000", "stroke-width":.3*u, "paint-order":"stroke"});
+  t.textContent = d.itemName; s.append(t);
+}
+(async () => { try{ sampleFn = await claude.use("sample"); }catch(e){ sampleFn = null; } })();
+</script>
+</body>
+</html>

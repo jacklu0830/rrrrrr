@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>靜力學與結構視覺分析器</title>
+<meta name="claude:search" content="手機相機結構分析工具：對準溫室骨架、農機底盤或橋樑，凍結畫面後由視覺 AI 判讀結構類型、節點數、支撐型式與應力集中點，並在照片上疊加自由體圖（FBD）。工程風格深色介面，含網格、水平儀與底部結果面板。也可稱為靜力學 AI 辨識器、桁架分析相機。">
+<style>
+:root{--bg:#eef3f8;--panel:#ffffff;--line:#cdd8e6;--text:#0e1a2b;--muted:#4a5d78;--accent:#0a7d4f;--blue:#1f6fd1;--red:#d12f35;--stage:#05080f;--on-accent:#ffffff;
+box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0b1220;--panel:#111c2e;--line:#24344f;--text:#e6eefc;--muted:#9fb0cc;--accent:#3ddc97;--blue:#4aa3ff;--red:#ff6b70;--on-accent:#04140d}}
+:root[data-theme="dark"]{--bg:#0b1220;--panel:#111c2e;--line:#24344f;--text:#e6eefc;--muted:#9fb0cc;--accent:#3ddc97;--blue:#4aa3ff;--red:#ff6b70;--on-accent:#04140d}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{background:var(--bg);color:var(--text);font-family:system-ui,-apple-system,"Noto Sans TC","PingFang TC","Microsoft JhengHei",sans-serif;display:flex;flex-direction:column;overflow:hidden}
+header{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 14px;border-bottom:1px solid var(--line);background:var(--panel)}
+header h1{margin:0;font-size:16px;line-height:1.2}
+header small{display:block;color:var(--muted);font-size:11px;letter-spacing:.04em}
+#mode{font-size:11px;font-weight:700;border:1px solid var(--line);border-radius:999px;padding:4px 10px;color:var(--muted);white-space:nowrap}
+#stage{position:relative;flex:1;min-height:0;background:var(--stage);overflow:hidden;display:flex;align-items:center;justify-content:center}
+#cam{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;background:var(--stage)}
+#frame{position:absolute;display:none}
+#frame img{position:absolute;inset:0;width:100%;height:100%;display:block}
+#fbd{position:absolute;inset:0;width:100%;height:100%}
+#hud{position:absolute;inset:0;pointer-events:none}
+#grid{position:absolute;inset:0;background-image:linear-gradient(rgba(120,200,255,.16) 1px,transparent 1px),linear-gradient(90deg,rgba(120,200,255,.16) 1px,transparent 1px);background-size:12.5% 8.33%}
+#target{position:absolute;left:50%;top:46%;width:62%;aspect-ratio:1;max-height:62%;transform:translate(-50%,-50%)}
+#target i{position:absolute;width:26px;height:26px;border:3px solid #3ddc97}
+#target i:nth-child(1){left:0;top:0;border-right:0;border-bottom:0}
+#target i:nth-child(2){right:0;top:0;border-left:0;border-bottom:0}
+#target i:nth-child(3){left:0;bottom:0;border-right:0;border-top:0}
+#target i:nth-child(4){right:0;bottom:0;border-left:0;border-top:0}
+#level{position:absolute;left:10%;right:10%;top:46%;height:2px;background:#3ddc97;transform-origin:50% 50%;box-shadow:0 0 8px rgba(61,220,151,.7)}
+#level::before{content:"";position:absolute;left:50%;top:-7px;width:2px;height:16px;background:#3ddc97}
+#angle{position:absolute;left:50%;top:calc(46% + 14px);transform:translateX(-50%);font:700 12px ui-monospace,Menlo,monospace;color:#3ddc97;text-shadow:0 1px 3px #000}
+#intro,#loading,#msg{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:24px;background:rgba(5,8,15,.82);color:#e6eefc}
+#intro{display:flex}
+#intro h2{margin:0;font-size:22px}
+#intro p,#msg p{margin:0;max-width:340px;line-height:1.6;color:#b9c7de;font-size:14px}
+.spin{width:44px;height:44px;border:4px solid #24344f;border-top-color:#3ddc97;border-radius:50%;animation:sp 1s linear infinite}
+@keyframes sp{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.spin{animation-duration:3s}}
+#bar{display:flex;gap:10px;align-items:center;padding:12px 14px;background:var(--panel);border-top:1px solid var(--line)}
+button,.btn{font:inherit;cursor:pointer;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--text);padding:12px 14px;font-weight:700;font-size:14px;text-align:center}
+button.main{flex:1;background:var(--accent);color:var(--on-accent);border-color:transparent;font-size:16px;padding:14px}
+button:disabled{opacity:.45;cursor:not-allowed}
+#note{padding:0 14px 10px;background:var(--panel);font-size:11px;line-height:1.5;color:var(--muted)}
+#sheet{position:fixed;left:0;right:0;bottom:0;max-height:56%;overflow:auto;background:var(--panel);color:var(--text);border-top:2px solid var(--accent);border-radius:20px 20px 0 0;transform:translateY(105%);transition:transform .35s ease;padding:14px 16px calc(18px + env(safe-area-inset-bottom,0px));z-index:5}
+#sheet.open{transform:none}
+.grab{width:44px;height:5px;border-radius:3px;background:var(--line);margin:0 auto 12px}
+#sheet h2{margin:0 0 4px;font-size:22px}
+.row{display:flex;gap:10px;margin:12px 0}
+.cell{flex:1;border:1px solid var(--line);border-radius:12px;padding:10px 12px;background:var(--bg)}
+.cell b{display:block;font-size:11px;letter-spacing:.06em;color:var(--muted);margin-bottom:4px}
+.cell span{font-size:18px;font-weight:800}
+.badge{display:inline-block;margin:0 6px 6px 0;padding:6px 10px;border-radius:999px;background:rgba(209,47,53,.12);border:1px solid var(--red);color:var(--red);font-size:13px;font-weight:700}
+.sup{font-size:14px;font-weight:700;color:var(--blue)}
+#sheet p{line-height:1.75;font-size:14px;margin:8px 0}
+.lab{font-size:12px;font-weight:800;letter-spacing:.08em;color:var(--muted);margin-top:12px}
+.tg{display:flex;align-items:center;gap:8px;font-size:13px;margin:6px 0}
+.src{font-size:11px;color:var(--muted);margin-top:10px}
+.warn{font-size:12px;line-height:1.6;border:1px solid var(--red);border-radius:10px;padding:8px 10px;margin-top:12px;color:var(--text)}
+</style>
+</head>
+<body>
+<header>
+<div><h1>靜力學與結構視覺分析器</h1><small>Statics &amp; Structure Analyzer · 生機系工程輔助</small></div>
+<div id="mode">待機</div>
+</header>
+<section id="stage">
+<video id="cam" playsinline autoplay muted></video>
+<div id="frame"><img id="fimg" alt="凍結的結構影像"><svg id="fbd"></svg></div>
+<div id="hud"><div id="grid"></div><div id="target"><i></i><i></i><i></i><i></i></div><div id="level"></div><div id="angle">0.0°</div></div>
+<div id="intro"><h2>對準結構，按下分析</h2><p>溫室骨架、農機底盤、橋樑、桁架都可以。系統會凍結畫面並判讀結構類型、節點、支撐與應力集中點。</p><button class="main" id="start" style="flex:none;padding:14px 28px">開啟相機</button><button id="pick0">改用拍照／選擇照片</button></div>
+<div id="loading"><div class="spin"></div><div style="font-weight:800">Running Static Analysis...</div><p style="margin:0;color:#b9c7de;font-size:13px">正在進行靜力學分析</p></div>
+<div id="msg"><p id="msgtext"></p><button id="msgok">知道了</button></div>
+</section>
+<div id="bar">
+<button id="retake" disabled>Retake</button>
+<button class="main" id="analyze" disabled>Analyze Structure</button>
+<label class="btn" for="file">照片</label>
+<input id="file" type="file" accept="image/*" capture="environment" hidden>
+</div>
+<div id="note">⚠ 本工具僅供教學輔助與初步視覺參考，分析結果不可取代專業結構技師之精確計算與認證。</div>
+<aside id="sheet" aria-live="polite">
+<div class="grab"></div>
+<div id="res"></div>
+</aside>
+<canvas id="cv" hidden></canvas>
+<script>
+// 若要接上自己的後端（建議用 Supabase Edge Function 保管金鑰），填入網址；前端只送 Base64 影像。
+const API_ENDPOINT = "";
+const $ = (id) => document.getElementById(id);
+const cam = $("cam"), cv = $("cv");
+let stream = null, frozen = null, sampleFn = null, lastGamma = 0;
+
+const PROMPT = `你是一位專業的生物產業機電工程師與靜力學教授。請分析圖片中的機械、建築或農業設施結構（如溫室骨架、橋樑、機械臂）。
+請執行靜力學視覺分析，並「只」回傳一個 JSON 物件，不要任何其他文字或 Markdown 標記：
+{
+ "structureType": "結構類型，例如 普拉特桁架 Pratt Truss、懸臂樑 Cantilever、剛架結構 Rigid Frame",
+ "nodesCount": 主要受力節點(Joints)的估計數量(整數),
+ "supports": ["支撐類型，如 鉸接 Pin、滾子 Roller、固定端 Fixed"],
+ "analysis": "若承受向下重力，主要負載傳遞路徑與受力分佈（哪裡受張力 Tension、哪裡受壓應力 Compression）",
+ "potentialStressPoints": ["1 到 3 個最大彎矩或應力集中的關鍵弱點"],
+ "nodes": [{"x":0到1,"y":0到1}],
+ "supportPoints": [{"x":0到1,"y":0到1,"type":"Pin|Roller|Fixed"}],
+ "loadPoints": [{"x":0到1,"y":0到1}],
+ "stressPoints": [{"x":0到1,"y":0到1,"label":"簡短名稱"}]
+}
+座標為相對圖片左上角的比例（x 向右、y 向下），nodes 最多 12 個、loadPoints 最多 4 個。若圖片中看不到明確結構，structureType 回傳「無法辨識」並讓陣列為空。語氣必須專業且符合工程力學術語，文字使用繁體中文。`;
+
+function show(el, on, flex){ el.style.display = on ? (flex || "flex") : "none"; }
+function toast(t){ $("msgtext").textContent = t; show($("msg"), true); }
+$("msgok").onclick = () => show($("msg"), false);
+
+function setMode(t){ $("mode").textContent = t; }
+
+async function startCamera(){
+  try{
+    // 水平儀（iOS 需要使用者手勢授權）
+    try{ if(window.DeviceOrientationEvent && DeviceOrientationEvent.requestPermission){ await DeviceOrientationEvent.requestPermission(); } }catch(e){}
+    window.addEventListener("deviceorientation", (e) => {
+      if(e.gamma == null) return;
+      lastGamma = e.gamma;
+      $("level").style.transform = "rotate(" + (-e.gamma).toFixed(1) + "deg)";
+      $("angle").textContent = e.gamma.toFixed(1) + "°";
+    });
+    stream = await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:"environment"},width:{ideal:1920}},audio:false});
+    cam.srcObject = stream;
+    await cam.play().catch(()=>{});
+    show($("intro"), false);
+    $("analyze").disabled = false;
+    setMode("相機");
+  }catch(e){
+    show($("intro"), true);
+    toast("無法開啟相機（" + (e && e.name ? e.name : "錯誤") + "）。請允許相機權限，或改用「拍照／選擇照片」。");
+  }
+}
+$("start").onclick = startCamera;
+$("pick0").onclick = () => $("file").click();
+
+function drawTo(source, w, h){
+  const s = Math.min(1, 1280 / Math.max(w, h));
+  cv.width = Math.round(w * s); cv.height = Math.round(h * s);
+  cv.getContext("2d").drawImage(source, 0, 0, cv.width, cv.height);
+}
+function fitFrame(){
+  if(!frozen) return;
+  const st = $("stage"), f = $("frame");
+  const sh = $("sheet"), r = st.getBoundingClientRect();
+  const bottom = sh.classList.contains("open") ? Math.min(r.bottom, window.innerHeight - sh.offsetHeight) : r.bottom;
+  const availH = Math.max(120, bottom - r.top);
+  const k = Math.min(st.clientWidth / frozen.w, availH / frozen.h);
+  const w = frozen.w * k, h = frozen.h * k;
+  f.style.width = w + "px"; f.style.height = h + "px";
+  f.style.left = (st.clientWidth - w) / 2 + "px"; f.style.top = (availH - h) / 2 + "px";
+}
+window.addEventListener("resize", fitFrame);
+
+function freeze(){
+  return new Promise((resolve) => {
+    cv.toBlob((blob) => {
+      const url = cv.toDataURL("image/jpeg", 0.85);
+      frozen = {w: cv.width, h: cv.height, blob, b64: url.split(",")[1], url};
+      $("fimg").src = url;
+      show($("frame"), true, "block");
+      show($("hud"), false);
+      fitFrame();
+      $("retake").disabled = false;
+      resolve();
+    }, "image/jpeg", 0.85);
+  });
+}
+
+async function onAnalyze(){
+  if(!frozen){
+    if(!cam.videoWidth){ toast("相機尚未就緒。"); return; }
+    cam.pause();
+    drawTo(cam, cam.videoWidth, cam.videoHeight);
+    await freeze();
+  }
+  run();
+}
+$("analyze").onclick = onAnalyze;
+
+$("file").onchange = async (e) => {
+  const f = e.target.files && e.target.files[0];
+  e.target.value = "";
+  if(!f) return;
+  try{
+    const bmp = await createImageBitmap(f);
+    drawTo(bmp, bmp.width, bmp.height);
+    show($("intro"), false);
+    cam.pause();
+    await freeze();
+    $("analyze").disabled = false;
+    setMode("照片");
+    run();
+  }catch(err){ toast("無法讀取這張照片，請換一張再試。"); }
+};
+
+$("retake").onclick = () => {
+  frozen = null;
+  closeSheet();
+  show($("frame"), false);
+  $("fbd").replaceChildren();
+  show($("hud"), true, "block");
+  $("retake").disabled = true;
+  if(stream){ cam.play().catch(()=>{}); setMode("相機"); }
+  else { show($("intro"), true); $("analyze").disabled = true; setMode("待機"); }
+};
+
+const MOCK = {
+  structureType:"普拉特桁架 Pratt Truss（示範資料）", nodesCount:8, supports:["鉸接 Pin","滾子 Roller"],
+  analysis:"（示範資料）承受向下重力時，上弦桿受壓應力 Compression，下弦桿受張力 Tension；斜腹桿多受張力，垂直腹桿受壓。載重經節點傳至兩端支撐，跨中彎矩最大。",
+  potentialStressPoints:["跨中下弦桿節點（最大彎矩）","支撐端斜腹桿接合處"],
+  nodes:[{x:.18,y:.62},{x:.34,y:.62},{x:.5,y:.62},{x:.66,y:.62},{x:.82,y:.62},{x:.34,y:.42},{x:.5,y:.42},{x:.66,y:.42}],
+  supportPoints:[{x:.18,y:.62,type:"Pin"},{x:.82,y:.62,type:"Roller"}],
+  loadPoints:[{x:.34,y:.42},{x:.5,y:.42},{x:.66,y:.42}],
+  stressPoints:[{x:.5,y:.62,label:"跨中最大彎矩"},{x:.22,y:.55,label:"端部接合處"}]
+};
+
+const num = (v) => Math.max(0, Math.min(1, Number(v)));
+function pts(a, max){ return (Array.isArray(a) ? a : []).slice(0, max).filter(p => p && isFinite(p.x) && isFinite(p.y)).map(p => Object.assign({}, p, {x:num(p.x), y:num(p.y)})); }
+function norm(r){
+  const arr = (a) => (Array.isArray(a) ? a : []).map(String).slice(0, 6);
+  return {
+    structureType:String(r.structureType || "無法辨識"), nodesCount:Number.isFinite(+r.nodesCount) ? Math.round(+r.nodesCount) : 0,
+    supports:arr(r.supports), analysis:String(r.analysis || ""), potentialStressPoints:arr(r.potentialStressPoints),
+    nodes:pts(r.nodes, 12), supportPoints:pts(r.supportPoints, 6), loadPoints:pts(r.loadPoints, 4), stressPoints:pts(r.stressPoints, 3)
+  };
+}
+
+async function analyzeStructure(){
+  if(API_ENDPOINT){
+    const r = await fetch(API_ENDPOINT, {method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({image:frozen.b64, prompt:PROMPT})});
+    if(!r.ok) throw {code:"http_" + r.status};
+    return {data:norm(await r.json()), src:"自訂後端 Vision API"};
+  }
+  if(sampleFn){
+    const lim = await sampleFn.limits().catch(() => ({}));
+    if(lim && lim.images){
+      const data = await sampleFn.json(PROMPT, {images:[frozen.blob], modelTier:"default", cache:false});
+      return {data:norm(data), src:"Claude Vision AI"};
+    }
+  }
+  await new Promise(r => setTimeout(r, 1500));
+  return {data:norm(MOCK), src:"示範資料（尚未連接 Vision API）", mock:true};
+}
+
+async function run(){
+  show($("loading"), true);
+  $("analyze").disabled = true;
+  let out;
+  try{ out = await analyzeStructure(); }
+  catch(e){
+    out = {data:norm(MOCK), src:"示範資料（AI 分析失敗：" + ((e && e.code) || "錯誤") + "）", mock:true};
+  }
+  show($("loading"), false);
+  $("analyze").disabled = false;
+  render(out);
+}
+
+function el(tag, cls, text){ const n = document.createElement(tag); if(cls) n.className = cls; if(text != null) n.textContent = text; return n; }
+
+function render(out){
+  const d = out.data, res = $("res");
+  res.replaceChildren();
+  res.append(el("h2", "", d.structureType));
+  const row = el("div", "row");
+  const c1 = el("div", "cell"); c1.append(el("b", "", "節點 NODES"), el("span", "", String(d.nodesCount)));
+  const c2 = el("div", "cell"); c2.append(el("b", "", "支撐 SUPPORTS"));
+  (d.supports.length ? d.supports : ["—"]).forEach(s => c2.append(el("div", "sup", s)));
+  row.append(c1, c2); res.append(row);
+  res.append(el("div", "lab", "受力分析 ANALYSIS"), el("p", "", d.analysis || "—"));
+  res.append(el("div", "lab", "應力集中 STRESS POINTS"));
+  const bw = el("div");
+  (d.potentialStressPoints.length ? d.potentialStressPoints : ["未偵測到"]).forEach(s => bw.append(el("span", "badge", s)));
+  res.append(bw);
+  const tg = el("label", "tg"); const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = true;
+  tg.append(cb, document.createTextNode("在影像上疊加自由體圖 FBD"));
+  cb.onchange = () => { $("fbd").style.display = cb.checked ? "block" : "none"; };
+  res.append(tg);
+  res.append(el("div", "src", "分析來源：" + out.src));
+  res.append(el("div", "warn", "⚠ 本工具僅供教學輔助與初步視覺參考，分析結果不可取代專業結構技師之精確計算與認證。視覺 AI 無法得知材質、厚度與內部缺陷。"));
+  drawFBD(d);
+  $("fbd").style.display = "block";
+  $("sheet").classList.add("open");
+  fitFrame();
+}
+function closeSheet(){ $("sheet").classList.remove("open"); fitFrame(); }
+
+function svgEl(tag, attrs){ const n = document.createElementNS("http://www.w3.org/2000/svg", tag); for(const k in attrs) n.setAttribute(k, attrs[k]); return n; }
+function drawFBD(d){
+  const s = $("fbd"), W = frozen.w, H = frozen.h, u = Math.max(W, H) / 100;
+  s.replaceChildren(); s.setAttribute("viewBox", "0 0 " + W + " " + H);
+  const X = p => p.x * W, Y = p => p.y * H;
+  d.loadPoints.forEach(p => {
+    s.append(svgEl("line", {x1:X(p), y1:Y(p) - 9*u, x2:X(p), y2:Y(p) - 1.2*u, stroke:"#ff4d4f", "stroke-width":.7*u}));
+    s.append(svgEl("polygon", {points:[X(p)-1.6*u, Y(p)-2.6*u, X(p)+1.6*u, Y(p)-2.6*u, X(p), Y(p)-.4*u].join(" "), fill:"#ff4d4f"}));
+  });
+  d.supportPoints.forEach(p => {
+    s.append(svgEl("polygon", {points:[X(p), Y(p), X(p)-2.2*u, Y(p)+3.8*u, X(p)+2.2*u, Y(p)+3.8*u].join(" "), fill:"rgba(74,163,255,.35)", stroke:"#4aa3ff", "stroke-width":.5*u}));
+    const t = svgEl("text", {x:X(p), y:Y(p) + 7.2*u, fill:"#4aa3ff", "font-size":2.6*u, "font-weight":"700", "text-anchor":"middle"}); t.textContent = String(p.type || ""); s.append(t);
+  });
+  d.nodes.forEach(p => s.append(svgEl("circle", {cx:X(p), cy:Y(p), r:1.1*u, fill:"#4aa3ff", stroke:"#fff", "stroke-width":.35*u})));
+  d.stressPoints.forEach((p, i) => {
+    s.append(svgEl("circle", {cx:X(p), cy:Y(p), r:2.6*u, fill:"rgba(255,77,79,.18)", stroke:"#ff4d4f", "stroke-width":.6*u}));
+    const t = svgEl("text", {x:X(p), y:Y(p) - 3.4*u, fill:"#ff6b70", "font-size":2.6*u, "font-weight":"800", "text-anchor":"middle", stroke:"#000", "stroke-width":.25*u, "paint-order":"stroke"});
+    t.textContent = (i + 1) + " " + String(p.label || ""); s.append(t);
+  });
+}
+
+(async () => {
+  try{ sampleFn = await claude.use("sample"); }catch(e){ sampleFn = null; }
+  setMode(API_ENDPOINT ? "後端 AI" : (sampleFn ? "Claude AI" : "示範模式"));
+})();
+</script>
+</body>
+</html>

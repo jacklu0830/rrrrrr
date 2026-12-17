@@ -1,0 +1,657 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>循環地城：綠色生存者</title>
+<meta name="claude:search" content="像素風地城冒險遊戲：操控森林精靈綠芽，在隨機生成的地城收集循環杯、閃避污染怪並找到出口，每層可用一次脈衝清潔。環保主題的網頁小遊戲，可用鍵盤或手機操作。類似 roguelike 地城探索遊戲。">
+<style>
+:root{--bg:#10251f;--panel:#19382e;--green:#78e08f;--cream:#f4f1d0;--muted:#b6d1c0}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(circle at top,#234d3c,#0b1714 70%);font-family:system-ui,-apple-system,"Noto Sans TC",sans-serif;color:var(--cream);min-height:100vh;display:flex;align-items:center;justify-content:center;padding:16px}
+.wrap{width:min(100%,980px)}header{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:10px}h1{font-size:clamp(20px,4vw,32px);margin:0;color:#b7ffc5;letter-spacing:.04em}.sub{color:var(--muted);font-size:13px;margin-top:4px}.hud{display:flex;gap:8px;flex-wrap:wrap}.stat{background:#19382e;border:1px solid #386650;border-radius:10px;padding:8px 12px;font-weight:700;font-size:14px}.gamebox{background:#0b1714;border:2px solid #386650;border-radius:16px;overflow:hidden;box-shadow:0 18px 50px #0008;position:relative;}canvas{
+    display:block;width:100%;height:auto;image-rendering:pixelated;touch-action:none;
+    transform: perspective(1000px) rotateX(10deg);
+    transform-origin: center bottom;
+    box-shadow: 0 40px 60px rgba(0,0,0,0.7);
+    border-radius: 8px;
+}.below{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-top:10px}.panel{background:#19382e;border:1px solid #386650;border-radius:12px;padding:12px}.panel h2{font-size:14px;margin:0 0 8px;color:#b7ffc5}.panel p{font-size:13px;line-height:1.6;margin:4px 0;color:#d5e7d8}.keys{display:flex;gap:6px;flex-wrap:wrap}.key{border:1px solid #638975;background:#10251f;border-radius:6px;padding:4px 8px;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}button{background:#78e08f;color:#10251f;border:0;border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer}button.secondary{background:#2b5141;color:#f4f1d0;border:1px solid #527b62}button:hover{filter:brightness(1.08)}#message{color:#b7ffc5;min-height:22px;font-size:13px;margin-top:7px}.touch{display:none;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,42px);gap:5px;justify-content:center;margin-top:10px}.touch button{padding:0;font-size:18px}.touch .empty{visibility:hidden}@media(max-width:650px){.below{grid-template-columns:1fr}.touch{display:grid}.stat{padding:7px 9px}}
+</style>
+</head>
+<body><main class="wrap">
+<header><div><h1>♻ 循環地城：綠色生存者</h1><div class="sub">綠芽 LÜ YA 的森林冒險 · 探索地城、回收資源、淨化污染</div></div><div class="hud"><div class="stat">♥ <span id="hp">3</span></div><div class="stat">♻ 杯子 <span id="cups">0</span>/8</div><div class="stat">✦ 環保能量 <span id="score">0</span></div><div class="stat">層數 <span id="floor">1</span></div></div></header>
+<div class="gamebox"><canvas id="game" width="800" height="520" aria-label="2D 遊戲畫面"></canvas>
+</div>
+<div class="below"><section class="panel"><h2>🎮 操作方式</h2><div class="keys"><span class="key">W A S D</span><span class="key">方向鍵</span><span class="key">移動</span><span class="key">空白鍵：脈衝清潔</span></div><p>收集循環杯 ♻，避開隨機巡邏怪（橘）與追擊怪（紅） ☣。<br>橘怪：你走1步牠走1步。紅怪：你走2步牠走1步。</p><div class="touch"><span class="empty"></span><button data-move="up">▲</button><span class="empty"></span><button data-move="left">◀</button><button data-move="down">▼</button><button data-move="right">▶</button></div><div class="actions"><button id="start">開始／重新開始</button><button id="pulse" class="secondary">脈衝清潔（空白鍵）</button><button id="musicBtn" class="secondary" style="background:#204030;">🎵 音樂: 關</button></div></section>
+<section class="panel"><h2>🌿 冒險者檔案｜綠芽 LÜ YA</h2><p>森林系冒險主角 · 25歲 · 身高155cm</p><p>森林精靈造型：枝角與嫩葉、尖耳、深綠斗篷、交叉皮革背帶、綠寶石胸飾，以及葉片圖樣內襯。</p><p>冒險信念：守護森林、珍惜資源，讓自然與家鄉延續生機。</p><div style="height:1px;background:#386650;margin:10px 0"></div><h2>🌱 冒險任務</h2><p>• 收集循環杯，讓資源重新流通。</p><p>• 找到出口，深入隨機生成的地城。</p><p>• 脈衝清潔每層限定使用 1 次，可瞬間消滅最靠近你的 1 隻污染怪。</p><p>• 生命值歸零即結束本局；重新開始會生成新地圖。</p><div id="message">準備好了嗎？按「開始」啟動遊戲。</div></section></div>
+</main>
+<script>
+(()=>{
+const canvas=document.getElementById('game'),ctx=canvas.getContext('2d');
+const W=800,H=520,T=40,C=20,R=13;
+const hpEl=document.getElementById('hp'),cupsEl=document.getElementById('cups'),scoreEl=document.getElementById('score'),floorEl=document.getElementById('floor'),msg=document.getElementById('message');
+let map,player,enemies,cups,exit,particles,health,score,floor,gameOver,won,pulseUsed,frame,started,playerMoves=0,transitionTimer=0;
+
+// Audio System (Procedural 8-bit Music)
+
+// Sound Effects System
+function playSound(type) {
+    if(!audioCtx) return;
+    try {
+        let osc = audioCtx.createOscillator();
+        let gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        let now = audioCtx.currentTime;
+
+        if (type === 'cup') {
+            // High cheerful chime
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, now); // D5
+            osc.frequency.setValueAtTime(880, now + 0.08); // A5
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.25);
+            osc.start(now);
+            osc.stop(now + 0.25);
+        } else if (type === 'hurt') {
+            // Low harsh buzz
+            osc.type = 'sawtooth';
+            osc.frequency.setValueAtTime(150, now);
+            osc.frequency.linearRampToValueAtTime(60, now + 0.2);
+            gain.gain.setValueAtTime(0.15, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.2);
+            osc.start(now);
+            osc.stop(now + 0.2);
+        } else if (type === 'nextFloor') {
+            // Victory arpeggio
+            osc.type = 'triangle';
+            osc.frequency.setValueAtTime(440, now);
+            osc.frequency.setValueAtTime(554.37, now + 0.1);
+            osc.frequency.setValueAtTime(659.25, now + 0.2);
+            osc.frequency.setValueAtTime(880, now + 0.3);
+            gain.gain.setValueAtTime(0.1, now);
+            gain.gain.exponentialRampToValueAtTime(0.001, now + 0.5);
+            osc.start(now);
+            osc.stop(now + 0.5);
+        }
+    } catch(e) {}
+}
+
+let audioCtx;
+let musicEnabled = false;
+let bgmStep = 0;
+// D minor eerie scale for dungeon vibe
+const freqs = [146.83, 174.61, 196.00, 220.00, 261.63, 293.66, 349.23, 392.00]; 
+const seq = [0, 2, 3, 5, 7, 5, 3, 2, 0, 1, 3, 4, 3, 1, 0, 0];
+
+function playNextNote() {
+    if(!musicEnabled) return;
+    if(started && !gameOver && !won && audioCtx) {
+        let osc = audioCtx.createOscillator();
+        let gain = audioCtx.createGain();
+        
+        osc.type = (bgmStep % 4 === 0) ? 'square' : 'triangle'; // Mix of 8-bit sounds
+        osc.frequency.value = freqs[seq[bgmStep]] * 0.5; // Bass octave
+        
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        
+        osc.start();
+        gain.gain.setValueAtTime(0.05, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.3);
+        osc.stop(audioCtx.currentTime + 0.3);
+        
+        bgmStep = (bgmStep + 1) % seq.length;
+    }
+    setTimeout(playNextNote, 300); // tempo
+}
+
+function initAudio() {
+    if(!audioCtx) {
+        audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    if(audioCtx.state === 'suspended') {
+        audioCtx.resume();
+    }
+}
+
+const rand=(n)=>Math.floor(Math.random()*n);
+function say(s){msg.textContent=s}
+
+function makeMap(){
+ map=Array.from({length:R},(_,y)=>Array.from({length:C},(_,x)=>(x===0||y===0||x===C-1||y===R-1)?1:0));
+ for(let i=0;i<34;i++){let x=1+rand(C-2),y=1+rand(R-2);if((x<4&&y<4)||(x>C-5&&y>R-5))continue; if(Math.random()<.65)map[y][x]=1}
+ for(let y=1;y<5;y++)for(let x=1;x<5;x++)map[y][x]=0;
+ for(let y=R-5;y<R-1;y++)for(let x=C-5;x<C-1;x++)map[y][x]=0;
+ for(let x=1;x<C-1;x++)map[2][x]=0;
+ for(let y=1;y<R-1;y++)map[y][C-3]=0;
+}
+
+function freeSpot(minDist=0){
+    for(let i=0;i<500;i++){
+        let x=1+rand(C-2),y=1+rand(R-2);
+        if(map[y][x]===0&&(!player||Math.abs(x-player.x)+Math.abs(y-player.y)>minDist)&&!(exit&&x===exit.x&&y===exit.y)&&!enemies?.some(e=>e.x===x&&e.y===y)&&!cups?.some(c=>c.x===x&&c.y===y))return{x,y}
+    }
+    return{x:2+rand(C-4),y:2+rand(R-4)}
+}
+
+function newFloor(){
+ makeMap();player={x:2,y:2,inv:0,facing:"down"};enemies=[];cups=[];particles=[];exit={x:C-3,y:R-3};
+ for(let i=0;i<8;i++){let p=freeSpot(3);cups.push({...p,bob:Math.random()*6})}
+ 
+ // Red monsters: 2 for floor 1, +1 per subsequent floor
+ let redCount = 2 + (floor - 1);
+ // Orange monsters: 4 for floor 1, +1 per subsequent floor
+ let orangeCount = 4 + (floor - 1);
+ 
+ for(let i=0; i<redCount; i++){
+     let p = freeSpot(5);
+     enemies.push({...p, type: 2});
+ }
+ for(let i=0; i<orangeCount; i++){
+     let p = freeSpot(5);
+     enemies.push({...p, type: 1});
+ }
+ 
+ pulseUsed=false;updateHud();
+}
+
+function reset(){health=3;score=0;floor=1;gameOver=false;won=false;started=true;playerMoves=0;transitionTimer=0; newFloor();say('地城已生成！收集 8 個循環杯，找到出口。');}
+
+function updateHud(){hpEl.textContent=health;cupsEl.textContent=8-(cups?cups.length:8);scoreEl.textContent=score;floorEl.textContent=floor}
+function tileBlocked(x,y){return x<0||y<0||x>=C||y>=R||map[y][x]===1}
+
+function move(dx,dy){
+    if(!started||gameOver||won)return;
+    let nx=player.x+dx,ny=player.y+dy;
+    if(tileBlocked(nx,ny))return;
+    player.x=nx;player.y=ny;
+    player.facing = dx<0?'left':dx>0?'right':dy<0?'up':'down';
+    player.inv=Math.max(0,player.inv-1); 
+    playerMoves++;
+    
+    const ci=cups.findIndex(c=>c.x===nx&&c.y===ny);
+    if(ci>=0){
+        cups.splice(ci,1);
+        score+=10;
+        say('收集成功！+10 環保能量。');
+        playSound('cup');
+    }
+    if(nx===exit.x&&ny===exit.y){
+        if(cups.length===0){
+            floor++;
+            if(floor>3){
+                won=true;
+                say('通關！城市核心已修復！你是綠色生存者！');
+                playSound('nextFloor');
+            }
+            else{transitionTimer=90; say('進入第 '+floor+' 層！'); playSound('nextFloor');}
+        }else{
+            say('出口還鎖著！再收集 '+cups.length+' 個循環杯。');
+        }
+    }
+    enemyTurn(); 
+    updateHud(); 
+    checkEnemyCollision();
+}
+
+function pulse(){
+    if(!started||gameOver||won)return;
+    if(pulseUsed){say('本層的脈衝清潔已使用過！下層才會充能。');return}
+    
+    if(enemies.length > 0){
+        let closestIdx = -1;
+        let minDist = Infinity;
+        for(let i=0; i<enemies.length; i++){
+            let d = Math.abs(enemies[i].x-player.x) + Math.abs(enemies[i].y-player.y);
+            if(d < minDist) { minDist = d; closestIdx = i; }
+        }
+        if(closestIdx !== -1) {
+            enemies.splice(closestIdx, 1);
+            pulseUsed = true;
+            score += 5;
+            say('脈衝發動！精準消滅了最靠近的 1 隻污染怪！');
+            playSound('hurt'); // 借用受傷音效當作擊殺音效
+        }
+    } else {
+        say('附近已經沒有污染怪了！');
+        return;
+    }
+    
+    updateHud();
+    playerMoves++;
+    enemyTurn();
+    checkEnemyCollision();
+}
+
+function checkEnemyCollision(){
+    for(let e of enemies){
+        if(e.x===player.x&&e.y===player.y&&player.inv===0){
+            health--;
+            player.inv=8;
+            say('被污染怪碰到了！生命值 -1。');
+            playSound('hurt');
+            if(health<=0){
+                gameOver=true;
+                say('冒險結束！按「開始／重新開始」再挑戰。');
+            }
+            updateHud();
+        }
+    }
+}
+
+function enemyTurn(){
+    if(!started||gameOver||won)return;
+    for(let e of enemies){
+        let moveNow = false;
+        if(e.type === 1) moveNow = true;
+        if(e.type === 2 && playerMoves % 2 === 0) moveNow = true;
+        
+        if(moveNow){
+            let nx = e.x, ny = e.y;
+            if(e.type === 1){
+                let dirs = [[1,0], [-1,0], [0,1], [0,-1]];
+                dirs.sort(() => Math.random() - 0.5);
+                for(let d of dirs){
+                    if(!tileBlocked(nx+d[0], ny+d[1]) && !enemies.some(o => o !== e && o.x === nx+d[0] && o.y === ny+d[1])){
+                        nx += d[0];
+                        ny += d[1];
+                        break;
+                    }
+                }
+            } else {
+                // Smart Pathfinding for Red Monster
+                let dirs = [[1,0], [-1,0], [0,1], [0,-1]];
+                dirs.sort((a, b) => {
+                    let distA = Math.abs((e.x + a[0]) - player.x) + Math.abs((e.y + a[1]) - player.y);
+                    let distB = Math.abs((e.x + b[0]) - player.x) + Math.abs((e.y + b[1]) - player.y);
+                    // Add tiny random weight if distances are equal to prevent getting stuck in loops
+                    return distA - distB || (Math.random() - 0.5);
+                });
+                for(let d of dirs){
+                    if(!tileBlocked(nx+d[0], ny+d[1]) && !enemies.some(o => o !== e && o.x === nx+d[0] && o.y === ny+d[1])){
+                        nx += d[0];
+                        ny += d[1];
+                        break;
+                    }
+                }
+            }
+            e.x = nx;
+            e.y = ny;
+        }
+    }
+}
+
+
+// 綠芽 LÜ YA：以參考設定圖繪製的像素風角色
+function drawHero(px,py,bounce=0,facing='down',scale=1){
+    ctx.save();
+    ctx.translate(px,py+bounce);
+    ctx.scale(scale,scale);
+    // 後視與側視使用不同輪廓方向
+    const back=facing==='up';
+    const side=facing==='left'||facing==='right';
+    if(facing==='left') ctx.scale(-1,1);
+    const outline='#10251d', cloak='#174b38', cloak2='#236348',
+          green='#69cf48', green2='#3b9d36', light='#a5ed68',
+          brown='#805033', brown2='#563522', cream='#eee7bd',
+          gem='#19c77b';
+    function poly(points,color,stroke=outline,lw=2){
+        ctx.beginPath(); ctx.moveTo(points[0][0],points[0][1]);
+        for(let i=1;i<points.length;i++)ctx.lineTo(points[i][0],points[i][1]);
+        ctx.closePath(); ctx.fillStyle=color; ctx.fill();
+        if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=lw;ctx.stroke();}
+    }
+    function rect(x,y,w,h,color,stroke=null){
+        ctx.fillStyle=color;ctx.fillRect(x,y,w,h);
+        if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=1.5;ctx.strokeRect(x+.5,y+.5,w-1,h-1);}
+    }
+    // Boots and trousers
+    poly([[-10,10],[-2,10],[-3,25],[-10,26],[-13,20]],green2);
+    poly([[2,10],[10,10],[13,20],[10,26],[3,25]],green2);
+    rect(-12,22,10,4,'#286c36'); rect(3,22,10,4,'#286c36');
+    poly([[-12,25],[-3,25],[-4,33],[-17,34],[-18,31]],brown);
+    poly([[4,25],[13,25],[18,31],[17,34],[3,33]],brown);
+    rect(-16,28,11,2,brown2); rect(6,28,10,2,brown2);
+    // Long hooded cloak silhouette
+    poly([[-11,-9],[-18,-5],[-20,8],[-19,29],[-14,31],[-12,15],[12,15],[15,31],[20,29],[20,7],[17,-5],[10,-10]],cloak);
+    poly([[-17,1],[-19,18],[-17,27],[-14,29],[-13,7]],'#123b2e');
+    poly([[16,0],[20,18],[18,28],[15,29],[14,7]],'#123b2e');
+    // Hood and shoulders
+    poly([[-12,-14],[-17,-9],[-14,-2],[-8,1],[0,5],[8,1],[15,-3],[17,-9],[10,-15],[0,-17]],'#205a42');
+    poly([[-12,-13],[-6,-17],[0,-15],[7,-17],[13,-12],[8,-8],[0,-5],[-8,-8]],'#123d30');
+    // Arms and cuffs
+    poly([[-15,-5],[-21,0],[-19,12],[-14,15],[-11,9],[-14,4]],cloak2);
+    poly([[15,-5],[21,0],[19,12],[14,15],[11,9],[14,4]],cloak2);
+    rect(-19,9,6,4,cream); rect(13,9,6,4,cream);
+    poly([[-18,13],[-13,13],[-11,18],[-15,20],[-19,17]],green);
+    poly([[13,13],[18,13],[19,17],[15,20],[11,18]],green);
+    // Tunic and leafy front panel
+    poly([[-8,-7],[8,-7],[10,17],[6,20],[-7,20],[-10,17]],cream);
+    rect(-1,-4,2,22,'#d1c99c');
+    poly([[-7,1],[-3,4],[-6,8],[-2,11],[-6,14],[-8,10]],'#8bc65a',null);
+    poly([[7,0],[3,4],[6,7],[2,11],[7,14],[8,8]],'#8bc65a',null);
+    // Crossed leather harness and central emerald
+    poly([[-14,-10],[-10,-12],[13,9],[10,12]],brown);
+    poly([[14,-10],[10,-12],[-13,9],[-10,12]],brown);
+    ctx.strokeStyle='#3c281d';ctx.lineWidth=1.5;
+    ctx.beginPath();ctx.moveTo(-11,-10);ctx.lineTo(11,10);ctx.moveTo(11,-10);ctx.lineTo(-11,10);ctx.stroke();
+    ctx.fillStyle='#0b714c';ctx.beginPath();ctx.arc(0,0,4.8,0,Math.PI*2);ctx.fill();
+    ctx.fillStyle=gem;ctx.beginPath();ctx.moveTo(0,-4);ctx.lineTo(4,0);ctx.lineTo(0,4);ctx.lineTo(-4,0);ctx.closePath();ctx.fill();
+    // Head: ears and leafy antlers
+    poly([[-8,-27],[-18,-33],[-16,-22],[-9,-17]],green2);
+    poly([[8,-27],[18,-33],[16,-22],[9,-17]],green2);
+    // Antler branches
+    poly([[-7,-37],[-10,-44],[-8,-46],[-5,-40],[-2,-45],[0,-44],[-3,-35]],brown2);
+    poly([[7,-37],[10,-44],[8,-46],[5,-40],[2,-45],[0,-44],[3,-35]],brown2);
+    rect(-11,-44,3,3,'#6dbb43'); rect(8,-45,3,3,'#6dbb43');
+    // Head silhouette
+    ctx.fillStyle=green2;ctx.fillRect(-10,-34,20,19);
+    poly([[-10,-31],[-7,-36],[5,-37],[11,-30],[10,-18],[5,-12],[-5,-12],[-11,-19]],green);
+    poly([[-10,-25],[-17,-29],[-16,-20],[-10,-17]],green);
+    poly([[10,-25],[17,-29],[16,-20],[10,-17]],green);
+    if(!back){
+        // Fringe, brows, eyes and smile
+        poly([[-8,-34],[-3,-37],[0,-33],[5,-37],[9,-32],[5,-29],[-1,-30],[-5,-28]],'#3a8f35',null);
+        if(side){
+            rect(-2,-26,2,2,outline); rect(5,-25,2,3,outline);
+            rect(1,-19,5,1,'#245c32');
+        }else{
+            rect(-6,-27,3,4,outline); rect(4,-27,3,4,outline);
+            rect(-5,-26,1,1,'#eaffd9'); rect(5,-26,1,1,'#eaffd9');
+            rect(-3,-18,7,1,'#245c32'); rect(3,-17,3,1,'#245c32');
+            rect(-10,-20,3,2,'#8be45c');
+        }
+    }else{
+        // Back of head and hood seam
+        poly([[-9,-31],[-5,-36],[5,-36],[10,-30],[8,-17],[-8,-17]],'#48a83d');
+        poly([[-9,-14],[0,-9],[9,-14],[7,-7],[0,-3],[-7,-7]],'#174b38');
+    }
+    ctx.restore();
+}
+
+function draw(){
+    ctx.clearRect(0,0,W,H);
+    ctx.fillStyle='#0a1713';
+    ctx.fillRect(0,0,W,H);
+    
+    if(!map || !started) {
+        drawIntro();
+        return;
+    }
+
+    // 2.5D Y-Sorted Rendering Engine
+    for(let y=0;y<R;y++){
+        // 1. Draw Floors (Base layer)
+        for(let x=0;x<C;x++){
+            let px=x*T, py=y*T;
+            if(!map[y][x]){
+                ctx.fillStyle=(x+y)%2?'#142d23':'#173327';ctx.fillRect(px,py,T,T);
+                ctx.strokeStyle='#1d3b2d';ctx.strokeRect(px+.5,py+.5,T-1,T-1);
+                if((x*7+y*3)%19===0){ctx.fillStyle='#28543a';ctx.fillRect(px+9,py+13,3,3);}
+            }
+        }
+        
+        // 2. Draw Walls (Extruded for 3D effect)
+        let wallHeight = 18;
+        for(let x=0;x<C;x++){
+            let px=x*T, py=y*T;
+            if(map[y][x]){
+                // Side wall face (depth)
+                ctx.fillStyle='#0b1610'; ctx.fillRect(px, py+T-wallHeight, T, wallHeight);
+                // Top wall face
+                ctx.fillStyle='#254738'; ctx.fillRect(px, py-wallHeight, T, T);
+                ctx.fillStyle='#315b45'; ctx.fillRect(px+3, py-wallHeight+3, T-6, T-6);
+                ctx.fillStyle='#1a352a'; ctx.fillRect(px+5, py-wallHeight+5, T-10, 5);
+            }
+        }
+        
+        // 3. Draw Exit
+        if(exit.y === y) {
+            let py = exit.y*T - 12; // 3D offset
+            ctx.fillStyle=cups.length===0?'#7cf59a':'#526b58';ctx.fillRect(exit.x*T+7,py+4,26,33);
+            ctx.fillStyle='#0b1714';ctx.fillRect(exit.x*T+12,py+9,16,28);
+            ctx.fillStyle=cups.length===0?'#c8ffd2':'#8c9b8e';ctx.beginPath();ctx.arc(exit.x*T+25,py+23,2,0,Math.PI*2);ctx.fill();
+        }
+
+        // 4. Draw Cups
+        cups.forEach((c)=>{
+            if(c.y === y) {
+                let px=c.x*T+20, py=c.y*T+20 - 15 + Math.sin(frame*.08+c.bob)*4;
+                ctx.fillStyle='rgba(0,0,0,0.4)'; ctx.beginPath(); ctx.ellipse(c.x*T+20, c.y*T+28, 10, 4, 0, 0, Math.PI*2); ctx.fill(); // Shadow
+                ctx.fillStyle='#a8ffc0';ctx.beginPath();ctx.roundRect(px-9,py-10,17,22,3);ctx.fill();ctx.fillStyle='#e8fff0';ctx.fillRect(px-7,py-6,13,3);ctx.strokeStyle='#6edb8c';ctx.lineWidth=2;ctx.beginPath();ctx.arc(px+8,py-3,5,-1.3,1.3);ctx.stroke();ctx.fillStyle='#e8fff0';ctx.fillRect(px-11,py-12,21,4);
+            }
+        });
+
+        // 5. Draw Enemies
+        enemies.forEach(e=>{
+            if(e.y === y) {
+                let px=e.x*T+20, py=e.y*T+20 - 14 + Math.sin(frame*.1 + e.x)*3; 
+                ctx.fillStyle='rgba(0,0,0,0.5)'; ctx.beginPath(); ctx.ellipse(e.x*T+20, e.y*T+30, 12, 5, 0, 0, Math.PI*2); ctx.fill(); // Shadow
+                
+                if(e.type===1){
+                    ctx.fillStyle='#9e3900'; ctx.beginPath(); ctx.roundRect(px-13, py+4, 26, 11, 4); ctx.fill(); // 3D Body thickness
+                    ctx.fillStyle='#f39c12'; ctx.beginPath(); ctx.arc(px,py,13,0,Math.PI*2);ctx.fill();
+                    ctx.fillStyle='#2d2020';ctx.fillRect(px-5,py-3,2,4);ctx.fillRect(px+3,py-3,2,4);
+                    ctx.fillStyle='#c0392b';ctx.fillRect(px-2,py+2,4,2);
+                }else{
+                    ctx.fillStyle='#8e1717'; ctx.beginPath(); ctx.roundRect(px-13, py+4, 26, 11, 4); ctx.fill(); // 3D Body thickness
+                    ctx.fillStyle='#f1c40f';ctx.beginPath();ctx.moveTo(px-10,py-8);ctx.lineTo(px-14,py-14);ctx.lineTo(px-4,py-10);ctx.fill();
+                    ctx.beginPath();ctx.moveTo(px+10,py-8);ctx.lineTo(px+14,py-14);ctx.lineTo(px+4,py-10);ctx.fill();
+                    ctx.fillStyle='#e74c3c';ctx.beginPath();ctx.arc(px,py,13,0,Math.PI*2);ctx.fill();
+                    ctx.fillStyle='#fff';ctx.fillRect(px-6,py-3,4,4);ctx.fillRect(px+2,py-3,4,4);
+                    ctx.fillStyle='#000';ctx.fillRect(px-5,py-2,2,2);ctx.fillRect(px+3,py-2,2,2);
+                }
+            }
+        });
+
+        // 6. Draw Player
+        if(player && player.y === y) {
+            // Apply bounce only if recently moved (simple approximation using frame)
+            let bounce = (player.inv>0) ? Math.sin(frame*.4)*5 : Math.sin(frame*.1)*2; 
+            let px=player.x*T+20, py=player.y*T+20 - 15 + bounce; 
+            ctx.globalAlpha=player.inv>0&&Math.floor(frame/2)%2===0?.45:1;
+            
+            // Ground Shadow
+            ctx.fillStyle='rgba(0,0,0,0.6)'; ctx.beginPath(); ctx.ellipse(player.x*T+20, player.y*T+30, 14, 6, 0, 0, Math.PI*2); ctx.fill(); 
+            
+            // 依移動方向繪製綠芽的正面、背面或側面像素造型
+            drawHero(px,py+1,bounce,player.facing||'down',1.0);
+            ctx.globalAlpha=1;
+        }
+    }
+    
+    // Draw particles if any
+    
+    if(gameOver){overlay('冒險結束','收集到 '+score+' 點環保能量')}
+    else if(won){drawEnding();}
+    else if(transitionTimer>0){drawLevelClearGraphic('第 '+(floor-1)+' 層 過關！', '準備進入下一層...');}
+}
+function drawIntro() {
+    ctx.fillStyle = '#0b1714';
+    ctx.fillRect(0, 0, W, H);
+    
+    // Floating particles
+    for(let i=0; i<40; i++) {
+        let px = (Math.sin(i*74 + frame*0.01) * 0.5 + 0.5) * W;
+        let py = ((i*53 + frame*0.5) % (H+50)) - 25;
+        ctx.fillStyle = (i%3===0) ? '#78e08f' : '#2ecc71';
+        ctx.globalAlpha = Math.sin(i + frame*0.05)*0.5 + 0.5;
+        ctx.beginPath(); ctx.arc(px, py, i%3+1.5, 0, Math.PI*2); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+
+    let cx = W/2, cy = H/2;
+    ctx.textAlign = 'center';
+    
+    // 綠芽登場
+    let bounce = Math.abs(Math.sin(frame*0.08))*5;
+    drawHero(cx,cy-35,bounce,'down',2.0);
+    
+    // Title
+    ctx.fillStyle = '#b7ffc5';
+    ctx.font = 'bold 50px system-ui';
+    ctx.shadowColor = '#78e08f';
+    ctx.shadowBlur = 15;
+    ctx.fillText('♻ 循環地城：綠色生存者', cx, cy + 40);
+    
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#f4f1d0';
+    ctx.font = '18px system-ui';
+    ctx.globalAlpha = Math.abs(Math.sin(frame*0.05));
+    ctx.fillText('按「開始／重新開始」或點擊畫面進入地城', cx, cy + 100);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
+}
+
+function drawEnding() {
+    ctx.fillStyle = 'rgba(10, 23, 19, 0.95)';
+    ctx.fillRect(0, 0, W, H);
+    
+    let cx = W/2, cy = H/2 - 20;
+    
+    // Confetti
+    for(let i=0; i<150; i++) {
+        let px = (i*17 + Math.sin(frame*0.02 + i)*30 + frame*(1 + i%2)) % W;
+        let py = (i*23 + frame*(2 + i%3)) % (H+50) - 25;
+        ctx.fillStyle = ['#f1c40f', '#2ecc71', '#e74c3c', '#3498db', '#9b59b6'][i%5];
+        ctx.globalAlpha = 0.8;
+        ctx.fillRect(px, py, 6 + i%4, 6 + i%4);
+    }
+    ctx.globalAlpha = 1;
+
+    // Glowing background aura
+    let gradient = ctx.createRadialGradient(cx, cy-40, 10, cx, cy-40, 200);
+    gradient.addColorStop(0, 'rgba(120, 224, 143, 0.4)');
+    gradient.addColorStop(1, 'rgba(120, 224, 143, 0)');
+    ctx.fillStyle = gradient;
+    ctx.beginPath(); ctx.arc(cx, cy-40, 200, 0, Math.PI*2); ctx.fill();
+
+    // 綠芽完成修復任務
+    let bounce = Math.abs(Math.sin(frame*0.12))*6;
+    drawHero(cx,cy-5,bounce,'down',2.0);
+    
+    // Circling Golden Cups
+    for(let i=0; i<8; i++) {
+        let angle = frame*0.04 + (Math.PI*2/8)*i;
+        let r = 90 + Math.sin(frame*0.08)*15;
+        let px = cx + Math.cos(angle)*r;
+        let py = cy - 20 - bounce/2 + Math.sin(angle)*r*0.4; // 3D tilt effect
+        
+        ctx.fillStyle='#f1c40f'; ctx.beginPath(); ctx.roundRect(px-9, py-10, 17, 22, 3); ctx.fill();
+        ctx.fillStyle='#fff'; ctx.fillRect(px-7,py-6,13,3);
+        ctx.strokeStyle='#e67e22'; ctx.lineWidth=2; ctx.beginPath(); ctx.arc(px+8,py-3,5,-1.3,1.3); ctx.stroke();
+    }
+
+    // Defeated Monsters
+    ctx.fillStyle='#f39c12'; ctx.beginPath(); ctx.arc(cx-140, cy+70, 18, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='#2d2020'; ctx.font='20px system-ui'; ctx.fillText('X', cx-148, cy+75); ctx.fillText('X', cx-132, cy+75);
+    
+    ctx.fillStyle='#e74c3c'; ctx.beginPath(); ctx.arc(cx+140, cy+80, 18, 0, Math.PI*2); ctx.fill();
+    ctx.fillStyle='#fff'; ctx.fillText('X', cx+132, cy+85); ctx.fillText('X', cx+148, cy+85);
+
+    // Text
+    ctx.textAlign = 'center';
+    ctx.fillStyle = '#b7ffc5';
+    ctx.font = 'bold 55px system-ui';
+    ctx.shadowColor = '#2ecc71';
+    ctx.shadowBlur = 20;
+    ctx.fillText('城市核心已修復！', cx, cy + 120);
+    
+    ctx.shadowBlur = 0;
+    ctx.fillStyle = '#f4f1d0';
+    ctx.font = '24px system-ui';
+    ctx.fillText('你完成了三層地城，總環保能量: ' + score + ' ✦', cx, cy + 175);
+    ctx.textAlign = 'left';
+}
+
+function drawLevelClearGraphic(title, subtitle) {
+    ctx.fillStyle = 'rgba(10, 23, 19, 0.9)';
+    ctx.fillRect(0, 0, W, H);
+    
+    let cx = W/2, cy = H/2 - 30;
+    
+    // Glow effect
+    let gradient = ctx.createRadialGradient(cx, cy, 10, cx, cy, 180);
+    gradient.addColorStop(0, 'rgba(241, 196, 15, 0.4)');
+    gradient.addColorStop(1, 'rgba(241, 196, 15, 0)');
+    ctx.fillStyle = gradient;
+    ctx.beginPath(); ctx.arc(cx, cy, 180, 0, Math.PI*2); ctx.fill();
+    
+    // Golden Cup Body
+    ctx.fillStyle = '#f1c40f'; // Gold
+    ctx.beginPath();
+    ctx.moveTo(cx - 45, cy - 40);
+    ctx.lineTo(cx + 45, cy - 40);
+    ctx.lineTo(cx + 25, cy + 60);
+    ctx.lineTo(cx - 25, cy + 60);
+    ctx.fill();
+    
+    // Cup Lid
+    ctx.fillStyle = '#e67e22';
+    ctx.beginPath(); ctx.roundRect(cx - 50, cy - 55, 100, 15, 4); ctx.fill();
+    
+    // Straw
+    ctx.fillStyle = '#ecf0f1';
+    ctx.fillRect(cx - 35, cy - 85, 12, 35);
+    ctx.fillStyle = '#2ecc71'; // Green stripe on straw
+    ctx.fillRect(cx - 35, cy - 75, 12, 5);
+    
+    // Recycle symbol on cup
+    ctx.fillStyle = '#fff';
+    ctx.font = '28px system-ui';
+    ctx.textAlign = 'center';
+    ctx.fillText('♻', cx, cy + 30);
+    
+    // Floating Sparkles
+    ctx.fillStyle = '#f1c40f';
+    ctx.font = '24px system-ui';
+    ctx.fillText('✦', cx - 90, cy - 20 + Math.sin(frame*0.08)*10);
+    ctx.fillText('✦', cx + 90, cy + 10 + Math.cos(frame*0.08)*10);
+    ctx.fillText('✨', cx + 60, cy - 80 + Math.sin(frame*0.1)*10);
+    ctx.fillText('✨', cx - 60, cy - 60 + Math.cos(frame*0.1)*10);
+    
+    // Text
+    ctx.fillStyle = '#b7ffc5';
+    ctx.font = 'bold 46px system-ui';
+    ctx.fillText(title, cx, cy + 130);
+    
+    ctx.fillStyle = '#f4f1d0';
+    ctx.font = '22px system-ui';
+    ctx.fillText(subtitle, cx, cy + 175);
+    
+    ctx.textAlign = 'left';
+}
+
+function overlay(title,sub){
+    ctx.fillStyle='#06110ed9';ctx.fillRect(0,0,W,H);
+    ctx.textAlign='center';ctx.fillStyle='#b7ffc5';ctx.font='bold 38px system-ui';ctx.fillText(title,W/2,H/2-12);
+    ctx.fillStyle='#f4f1d0';ctx.font='18px system-ui';ctx.fillText(sub,W/2,H/2+25);ctx.textAlign='left';
+}
+
+const keys={ArrowUp:[0,-1],w:[0,-1],W:[0,-1],ArrowDown:[0,1],s:[0,1],S:[0,1],ArrowLeft:[-1,0],a:[-1,0],A:[-1,0],ArrowRight:[1,0],d:[1,0],D:[1,0]};
+document.addEventListener('keydown',e=>{if(keys[e.key]){e.preventDefault();move(...keys[e.key])}else if(e.code==='Space'){e.preventDefault();pulse()}});
+
+document.getElementById('musicBtn').onclick = () => {
+    musicEnabled = !musicEnabled;
+    document.getElementById('musicBtn').innerText = musicEnabled ? '🎵 音樂: 開' : '🎵 音樂: 關';
+    if(musicEnabled) {
+        initAudio();
+        playNextNote();
+    }
+};
+
+document.getElementById('start').onclick=()=>{initAudio(); reset();};document.getElementById('pulse').onclick=pulse;
+document.querySelectorAll('[data-move]').forEach(b=>b.addEventListener('click',()=>{let m=b.dataset.move;move(...({up:[0,-1],down:[0,1],left:[-1,0],right:[1,0]}[m]))}));
+canvas.addEventListener('pointerdown',e=>{if(!started){initAudio(); reset(); return;}const r=canvas.getBoundingClientRect(),x=(e.clientX-r.left)/r.width*C,y=(e.clientY-r.top)/r.height*R;let dx=Math.round(x-player.x),dy=Math.round(y-player.y);if(Math.abs(dx)>Math.abs(dy))move(Math.sign(dx),0);else if(dy!==0)move(0,Math.sign(dy))});
+
+let frameLoop=()=>{
+    if(transitionTimer>0){
+        transitionTimer--;
+        if(transitionTimer===0) newFloor();
+    }
+    frame++; draw(); requestAnimationFrame(frameLoop)
+};
+frame=0;started=false;
+requestAnimationFrame(frameLoop);
+})();
+</script></body></html>
