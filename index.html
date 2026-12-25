@@ -156,11 +156,22 @@ footer{padding:28px 24px;background:var(--dark);color:var(--dmuted);font-size:13
     });
   }
 
-  var params = new URLSearchParams(window.location.search);
-  if (params.get('clear') === '1' || params.get('end') === '1') {
+  function triggerClearCutscene(){
     playCutscene('assets/clear.mp4', function(){
       history.replaceState(null, '', window.location.pathname);
     });
+  }
+
+  window.addEventListener('message', function(ev){
+    var d = ev && ev.data;
+    if (d === 'game_clear' || d === 'game_end' || (d && (d.type === 'game_clear' || d.type === 'game_end' || d.event === 'clear' || d.event === 'end'))) {
+      triggerClearCutscene();
+    }
+  });
+
+  var params = new URLSearchParams(window.location.search);
+  if (params.get('clear') === '1' || params.get('end') === '1') {
+    triggerClearCutscene();
   }
 })();
 </script>
