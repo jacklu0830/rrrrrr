@@ -25,7 +25,7 @@ nav div a{color:var(--dmuted);text-decoration:none;font-weight:700;font-size:14p
 .hero h2{margin:0;font-size:clamp(26px,6vw,42px);color:var(--green);letter-spacing:.1em}
 .hero p{margin:0;color:var(--dmuted);font-size:17px}
 .stagebox{flex:0 1 300px;margin:0 auto;border:2px solid #386650;border-radius:20px;padding:16px;background:repeating-conic-gradient(#173327 0 25%,#142d23 0 50%) 0 0/60px 60px;display:flex;justify-content:center}
-.btn{display:inline-block;background:var(--accent);color:var(--on-accent);text-decoration:none;font-weight:800;padding:13px 22px;border-radius:12px;font-size:16px;border:none;cursor:pointer}
+.btn{display:inline-block;background:var(--accent);color:var(--on-accent);text-decoration:none;font-weight:800;padding:13px 22px;border-radius:12px;font-size:16px}
 .hero .btn{background:var(--green);color:#06150d;align-self:flex-start}
 section{padding:56px 24px}
 h2.sec{margin:0 0 6px;font-size:30px}
@@ -45,35 +45,14 @@ h2.sec{margin:0 0 6px;font-size:30px}
 .dark .sub,.dark .step span{color:var(--dmuted)}
 .dark .step{border-color:var(--green)}
 footer{padding:28px 24px;background:var(--dark);color:var(--dmuted);font-size:13px;border-top:1px solid #386650}
-
-/* 全螢幕動畫覆蓋層 */
-.video-overlay{position:fixed;inset:0;z-index:9999;background:#000;display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px}
-.video-overlay.active{display:flex}
-.video-overlay video{max-width:100%;max-height:80vh;border-radius:12px;box-shadow:0 8px 32px rgba(0,0,0,.6)}
-.video-controls{margin-top:16px;display:flex;gap:12px;flex-wrap:wrap;justify-content:center}
-.video-controls button{background:var(--green);color:#06150d;border:none;font-weight:800;padding:10px 20px;border-radius:10px;font-size:15px;cursor:pointer}
-.video-controls button.secondary{background:transparent;color:var(--dtext);border:1.5px solid var(--dmuted)}
+.cutscene-modal{position:fixed;inset:0;z-index:9999;background:rgba(0,0,0,.92);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+.cutscene-modal.open{display:flex}
+.cutscene-modal video{max-width:100%;max-height:80vh;border-radius:12px;background:#000}
+.cutscene-actions{display:flex;gap:10px}
+.cutscene-btn{background:var(--green);color:#06150d;border:0;border-radius:10px;padding:10px 18px;font-weight:800;cursor:pointer}
 </style>
 </head>
 <body>
-
-<!-- 開頭動畫（附件三：video_2.mp4） -->
-<div id="openingOverlay" class="video-overlay" aria-label="遊戲開頭動畫">
-  <video id="openingVideo" playsinline controls src="assets/opening.mp4">你的瀏覽器不支援影片播放。</video>
-  <div class="video-controls">
-    <button id="skipOpeningBtn" class="secondary">略過動畫</button>
-    <button id="enterGameBtn">直接進入遊戲 →</button>
-  </div>
-</div>
-
-<!-- 過關動畫（附件二：video_1.mp4） -->
-<div id="clearOverlay" class="video-overlay" aria-label="遊戲過關動畫">
-  <video id="clearVideo" playsinline controls src="assets/clear.mp4">你的瀏覽器不支援影片播放。</video>
-  <div class="video-controls">
-    <button id="closeClearBtn">關閉</button>
-  </div>
-</div>
-
 <nav><b>循環地城</b><div><a href="#choose">選擇玩法</a><a href="#video">介紹影片</a><a href="#how">玩法說明</a></div></nav>
 <header class="hero"><div class="wrap">
 <div class="txt"><div class="kick">PIXEL ADVENTURE · 森林地城</div><h1>循環地城</h1><h2>綠色生存者</h2><p>探索地城、回收資源、淨化污染。扮演森林精靈綠芽，守護自然與家鄉。</p><a class="btn" href="#choose">選擇你的玩法</a></div>
@@ -118,10 +97,10 @@ footer{padding:28px 24px;background:var(--dark);color:var(--dmuted);font-size:13
 <section id="choose"><div class="wrap">
 <h2 class="sec">選擇你的玩法</h2><p class="sub">四種入口，挑一個開始。兩個鏡頭工具請用手機開啟並允許相機權限。</p>
 <div class="grid">
-<article class="card"><span class="tag ">地城遊戲</span><h3>開始冒險</h3><p>在隨機生成的地城收集循環杯、閃避污染怪，找到出口進入下一層。</p><ul><li>鍵盤 WASD／方向鍵，手機有螢幕按鍵</li><li>每層限用 1 次脈衝清潔</li></ul><a class="btn" id="startGameBtn" href="game/">開始遊玩</a></article><article class="card"><span class="tag ">手機鏡頭 · 現實任務</span><h3>循環杯回收掃描器</h3><p>用鏡頭掃描手邊的杯子、瓶罐與包裝，AI 告訴你怎麼回收，並換算成循環杯。</p><ul><li>判斷材質與回收分類</li><li>可回收得循環杯，污染高會招來污染怪</li></ul><a class="btn" href="recycle/">開啟掃描器</a></article><article class="card"><span class="tag ">手機鏡頭 · 工程</span><h3>結構視覺分析器</h3><p>對準溫室骨架、農機底盤或橋樑，AI 判讀結構類型、節點、支撐與應力集中點。</p><ul><li>凍結畫面並疊加自由體圖 FBD</li><li>僅供教學與初步視覺參考</li></ul><a class="btn" href="structure/">開啟分析器</a></article>
-<article class="card"><span class="tag">過關動畫</span><h3>過關紀念動畫</h3><p>先欣賞或預覽遊戲過關動畫，見證淨化地城後的榮耀時刻。</p><ul><li>長度約 10 秒</li><li>支援全螢幕播放</li></ul><button class="btn" id="previewClearBtn" type="button">觀看過關動畫</button></article>
+<article class="card"><span class="tag ">地城遊戲</span><h3>開始冒險</h3><p>在隨機生成的地城收集循環杯、閃避污染怪，找到出口進入下一層。</p><ul><li>鍵盤 WASD／方向鍵，手機有螢幕按鍵</li><li>每層限用 1 次脈衝清潔</li></ul><a class="btn" id="start-adventure" href="game/">開始遊玩</a></article><article class="card"><span class="tag ">手機鏡頭 · 現實任務</span><h3>循環杯回收掃描器</h3><p>用鏡頭掃描手邊的杯子、瓶罐與包裝，AI 告訴你怎麼回收，並換算成循環杯。</p><ul><li>判斷材質與回收分類</li><li>可回收得循環杯，污染高會招來污染怪</li></ul><a class="btn" href="recycle/">開啟掃描器</a></article><article class="card"><span class="tag ">手機鏡頭 · 工程</span><h3>結構視覺分析器</h3><p>對準溫室骨架、農機底盤或橋樑，AI 判讀結構類型、節點、支撐與應力集中點。</p><ul><li>凍結畫面並疊加自由體圖 FBD</li><li>僅供教學與初步視覺參考</li></ul><a class="btn" href="structure/">開啟分析器</a></article>
+<article class="card"><span class="tag">介紹影片</span><h3>遊戲介紹影片</h3><p>2 分鐘看完世界觀、角色與玩法，先熟悉再出發。</p><ul><li>主角綠芽與污染怪</li><li>收集、閃避、淨化的完整流程</li></ul><a class="btn" href="#video">觀看影片</a></article>
 </div></div></section>
-<section id="video"><div class="wrap"><h2 class="sec">遊戲動畫預覽</h2><p class="sub">開頭動畫（進入遊戲時會自動播放）。</p><video id="vid" controls playsinline preload="metadata" style="width:100%;max-height:70vh;border-radius:16px;background:#000;border:2px solid var(--line)" src="assets/opening.mp4">你的瀏覽器不支援影片播放。</video></div></section>
+<section id="video"><div class="wrap"><h2 class="sec">遊戲介紹影片</h2><p class="sub">循環地城：綠色生存者，約 2 分鐘。</p><video id="vid" controls playsinline preload="metadata" style="width:100%;max-height:70vh;border-radius:16px;background:#000;border:2px solid var(--line)" src="assets/intro.mp4">你的瀏覽器不支援影片播放。</video></div></section>
 <section id="how" class="dark"><div class="wrap">
 <h2 class="sec">玩法說明</h2><p class="sub">遊戲裡的規則，也是現實任務的設計靈感。</p>
 <div class="steps">
@@ -132,57 +111,58 @@ footer{padding:28px 24px;background:var(--dark);color:var(--dmuted);font-size:13
 </div></div></section>
 <footer><div class="wrap">循環地城：綠色生存者 · [你的名字／社群 ID] · [聯絡方式]<br>回收分類與結構判讀均由 AI 產生，僅供教學與初步參考，不可取代環保機關規定或專業結構技師之精確計算。</div></footer>
 
+<div id="cutscene-modal" class="cutscene-modal" aria-modal="true" role="dialog">
+  <video id="cutscene-video" controls playsinline preload="metadata"></video>
+  <div class="cutscene-actions">
+    <button id="cutscene-skip" class="cutscene-btn" type="button">略過</button>
+  </div>
+</div>
 <script>
-const startGameBtn = document.getElementById('startGameBtn');
-const openingOverlay = document.getElementById('openingOverlay');
-const openingVideo = document.getElementById('openingVideo');
-const skipOpeningBtn = document.getElementById('skipOpeningBtn');
-const enterGameBtn = document.getElementById('enterGameBtn');
+(function(){
+  var modal = document.getElementById('cutscene-modal');
+  var video = document.getElementById('cutscene-video');
+  var skipBtn = document.getElementById('cutscene-skip');
+  var startLink = document.getElementById('start-adventure');
+  var onDone = null;
 
-const previewClearBtn = document.getElementById('previewClearBtn');
-const clearOverlay = document.getElementById('clearOverlay');
-const clearVideo = document.getElementById('clearVideo');
-const closeClearBtn = document.getElementById('closeClearBtn');
+  function playCutscene(src, done){
+    onDone = done;
+    video.src = src;
+    modal.classList.add('open');
+    video.currentTime = 0;
+    video.play().catch(function(){});
+  }
+  function finishCutscene(){
+    video.pause();
+    video.removeAttribute('src');
+    video.load();
+    modal.classList.remove('open');
+    if (typeof onDone === 'function') {
+      var cb = onDone;
+      onDone = null;
+      cb();
+    }
+  }
+  video.addEventListener('ended', finishCutscene);
+  skipBtn.addEventListener('click', finishCutscene);
 
-const GAME_URL = 'game/';
+  if (startLink) {
+    startLink.addEventListener('click', function(e){
+      e.preventDefault();
+      var target = startLink.getAttribute('href');
+      playCutscene('assets/opening.mp4', function(){
+        window.location.href = target;
+      });
+    });
+  }
 
-function goToGame() {
-  openingVideo.pause();
-  window.location.href = GAME_URL;
-}
-
-// 點擊「開始遊玩」時先播放開頭動畫（附件三）
-startGameBtn.addEventListener('click', (e) => {
-  e.preventDefault();
-  openingOverlay.classList.add('active');
-  openingVideo.currentTime = 0;
-  openingVideo.play().catch(() => {});
-});
-
-openingVideo.addEventListener('ended', goToGame);
-skipOpeningBtn.addEventListener('click', goToGame);
-enterGameBtn.addEventListener('click', goToGame);
-
-// 預覽或播放過關動畫（附件二）
-function openClearAnimation() {
-  clearOverlay.classList.add('active');
-  clearVideo.currentTime = 0;
-  clearVideo.play().catch(() => {});
-}
-
-function closeClearAnimation() {
-  clearVideo.pause();
-  clearOverlay.classList.remove('active');
-}
-
-previewClearBtn.addEventListener('click', openClearAnimation);
-closeClearBtn.addEventListener('click', closeClearAnimation);
-clearVideo.addEventListener('ended', closeClearAnimation);
-
-// 若從遊戲過關頁跳轉回來帶有 ?clear=1，自動播放過關動畫
-if (new URLSearchParams(window.location.search).get('clear') === '1') {
-  openClearAnimation();
-}
+  var params = new URLSearchParams(window.location.search);
+  if (params.get('clear') === '1' || params.get('end') === '1') {
+    playCutscene('assets/clear.mp4', function(){
+      history.replaceState(null, '', window.location.pathname);
+    });
+  }
+})();
 </script>
 </body>
 </html>
