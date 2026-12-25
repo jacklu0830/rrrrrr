@@ -15,9 +15,30 @@
     box-shadow: 0 40px 60px rgba(0,0,0,0.7);
     border-radius: 8px;
 }.below{display:grid;grid-template-columns:1.2fr 1fr;gap:10px;margin-top:10px}.panel{background:#19382e;border:1px solid #386650;border-radius:12px;padding:12px}.panel h2{font-size:14px;margin:0 0 8px;color:#b7ffc5}.panel p{font-size:13px;line-height:1.6;margin:4px 0;color:#d5e7d8}.keys{display:flex;gap:6px;flex-wrap:wrap}.key{border:1px solid #638975;background:#10251f;border-radius:6px;padding:4px 8px;font-size:12px}.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}button{background:#78e08f;color:#10251f;border:0;border-radius:9px;padding:10px 14px;font-weight:800;cursor:pointer}button.secondary{background:#2b5141;color:#f4f1d0;border:1px solid #527b62}button:hover{filter:brightness(1.08)}#message{color:#b7ffc5;min-height:22px;font-size:13px;margin-top:7px}.touch{display:none;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,42px);gap:5px;justify-content:center;margin-top:10px}.touch button{padding:0;font-size:18px}.touch .empty{visibility:hidden}@media(max-width:650px){.below{grid-template-columns:1fr}.touch{display:grid}.stat{padding:7px 9px}}
+
+.cutscene-overlay{position:fixed;inset:0;z-index:9999;background:rgba(6,17,14,.95);display:none;flex-direction:column;align-items:center;justify-content:center;padding:16px;gap:12px}
+.cutscene-overlay.active{display:flex}
+.cutscene-overlay video{max-width:min(100%,920px);max-height:78vh;border-radius:12px;border:2px solid #386650;background:#000}
+.cutscene-bar{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
 </style>
 </head>
-<body><main class="wrap">
+<body>
+<div id="opening-overlay" class="cutscene-overlay" role="dialog" aria-modal="true" aria-label="遊戲開頭動畫">
+  <video id="opening-video" playsinline controls preload="metadata" src="../assets/opening.mp4">你的瀏覽器不支援影片播放。</video>
+  <div class="cutscene-bar">
+    <button id="skip-opening" type="button" class="secondary">略過開頭動畫</button>
+    <button id="enter-game-now" type="button">直接開始遊戲</button>
+  </div>
+</div>
+<div id="ending-overlay" class="cutscene-overlay" role="dialog" aria-modal="true" aria-label="遊戲過關動畫">
+  <video id="ending-video" playsinline controls preload="metadata" src="../assets/clear.mp4">你的瀏覽器不支援影片播放。</video>
+  <div class="cutscene-bar">
+    <button id="replay-ending" type="button" class="secondary">重播過關動畫</button>
+    <button id="close-ending" type="button">返回結算畫面</button>
+    <a class="stat home" href="../">回到首頁</a>
+  </div>
+</div>
+<main class="wrap">
 <header><div><h1>♻ 循環地城：綠色生存者</h1><div class="sub">綠芽 LÜ YA 的森林冒險 · 探索地城、回收資源、淨化污染</div></div><div class="hud"><a class="stat home" href="../">← 回到首頁</a><div class="stat">♥ <span id="hp">3</span></div><div class="stat">♻ 杯子 <span id="cups">0</span>/8</div><div class="stat">✦ 環保能量 <span id="score">0</span></div><div class="stat">層數 <span id="floor">1</span></div></div></header>
 <div class="gamebox"><canvas id="game" width="800" height="520" aria-label="2D 遊戲畫面"></canvas>
 </div>
@@ -155,7 +176,7 @@ function newFloor(){
  pulseUsed=false;updateHud();
 }
 
-function reset(){health=3;score=0;floor=1;gameOver=false;won=false;started=true;playerMoves=0;transitionTimer=0; newFloor();say('地城已生成！收集 8 個循環杯，找到出口。');}
+function reset(){health=3;score=0;floor=1;gameOver=false;won=false;started=true;playerMoves=0;transitionTimer=0;window.__endingCutsceneShown=false; newFloor();say('地城已生成！收集 8 個循環杯，找到出口。');}
 
 function updateHud(){hpEl.textContent=health;cupsEl.textContent=8-(cups?cups.length:8);scoreEl.textContent=score;floorEl.textContent=floor}
 function tileBlocked(x,y){return x<0||y<0||x>=C||y>=R||map[y][x]===1}
@@ -183,6 +204,9 @@ function move(dx,dy){
                 won=true;
                 say('通關！城市核心已修復！你是綠色生存者！');
                 playSound('nextFloor');
+                if (typeof window.__playEndingCutscene === 'function') {
+                    window.__playEndingCutscene();
+                }
             }
             else{transitionTimer=90; say('進入第 '+floor+' 層！'); playSound('nextFloor');}
         }else{
@@ -654,4 +678,67 @@ let frameLoop=()=>{
 frame=0;started=false;
 requestAnimationFrame(frameLoop);
 })();
-</script></body></html>
+</script>
+<script>
+(function(){
+  var openingOverlay = document.getElementById('opening-overlay');
+  var openingVideo = document.getElementById('opening-video');
+  var skipOpening = document.getElementById('skip-opening');
+  var enterGameNow = document.getElementById('enter-game-now');
+
+  var endingOverlay = document.getElementById('ending-overlay');
+  var endingVideo = document.getElementById('ending-video');
+  var replayEnding = document.getElementById('replay-ending');
+  var closeEnding = document.getElementById('close-ending');
+
+  var openingDone = false;
+
+  function hideOpening(){
+    openingVideo.pause();
+    openingOverlay.classList.remove('active');
+  }
+
+  function showOpening(){
+    if (!openingVideo || !openingVideo.getAttribute('src')) return;
+    openingOverlay.classList.add('active');
+    openingVideo.currentTime = 0;
+    openingVideo.play().catch(function(){});
+  }
+
+  if (skipOpening) skipOpening.addEventListener('click', hideOpening);
+  if (enterGameNow) enterGameNow.addEventListener('click', hideOpening);
+  if (openingVideo) openingVideo.addEventListener('ended', hideOpening);
+
+  function showEnding(){
+    if (!endingVideo || !endingVideo.getAttribute('src')) return;
+    endingOverlay.classList.add('active');
+    endingVideo.currentTime = 0;
+    endingVideo.play().catch(function(){});
+  }
+
+  function hideEnding(){
+    endingVideo.pause();
+    endingOverlay.classList.remove('active');
+  }
+
+  window.__endingCutsceneShown = false;
+  window.__playEndingCutscene = function(){
+    if (window.__endingCutsceneShown) return;
+    window.__endingCutsceneShown = true;
+    showEnding();
+  };
+
+  if (replayEnding) replayEnding.addEventListener('click', showEnding);
+  if (closeEnding) closeEnding.addEventListener('click', hideEnding);
+  if (endingVideo) endingVideo.addEventListener('ended', hideEnding);
+
+  // 進入遊戲頁面時先播放開頭動畫（若使用者未略過且尚未開始）
+  window.addEventListener('DOMContentLoaded', function(){
+    if (!openingDone) {
+      openingDone = true;
+      showOpening();
+    }
+  });
+})();
+</script>
+</body></html>
